@@ -1,0 +1,6 @@
+{
+  "name": "SakuraGym",
+  "description": "Ứng dụng tập gym nhẹ nhàng cho người mới cùng mèo Mochi, đồng hồ nghỉ giữa hiệp, lịch chuỗi ngày tập và trợ lý AI Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

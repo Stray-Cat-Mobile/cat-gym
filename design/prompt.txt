@@ -1,0 +1,2 @@
+build app ios
+ You can hotlink images from the html

@@ -1,0 +1,245 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hoàn thành buổi tập — SakuraGym</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f941a5984d85343e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'sakura-petal': '#FFB2BE',
+        'sakura-blush': '#FFD9DE',
+        'sakura-mist': '#FFECEE',
+        'light-primary': '#A92A4D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CA4465',
+        'light-on-primary-container': '#FFFBFF',
+        'light-secondary': '#94483D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD9C8E',
+        'light-on-secondary-container': '#773228',
+        'light-tertiary': '#366647',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#4E7F5E',
+        'light-on-tertiary-container': '#F6FFF4',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F7',
+        'light-on-background': '#24181A',
+        'light-surface': '#FFF8F7',
+        'light-surface-dim': '#EBD5D7',
+        'light-surface-bright': '#FFF8F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0F1',
+        'light-surface-container': '#FFE9EA',
+        'light-surface-container-high': '#FAE3E5',
+        'light-surface-container-highest': '#F4DDDF',
+        'light-on-surface': '#24181A',
+        'light-surface-variant': '#FBDBDE',
+        'light-on-surface-variant': '#574144',
+        'light-outline': '#8B7174',
+        'light-outline-variant': '#DEBFC2',
+        'light-inverse-surface': '#3B2D2F',
+        'light-inverse-on-surface': '#FFECEE',
+        'light-inverse-primary': '#FFB2BE',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB2BE',
+        'dark-on-primary': '#660025',
+        'dark-primary-container': '#EF5F80',
+        'dark-on-primary-container': '#370010',
+        'dark-secondary': '#FFB4A8',
+        'dark-on-secondary': '#591B14',
+        'dark-secondary-container': '#773128',
+        'dark-on-secondary-container': '#FC9B8D',
+        'dark-tertiary': '#9FD3AC',
+        'dark-on-tertiary': '#03391E',
+        'dark-tertiary-container': '#6A9C79',
+        'dark-on-tertiary-container': '#001C0C',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1C1012',
+        'dark-on-background': '#F4DDDF',
+        'dark-surface': '#1C1012',
+        'dark-surface-dim': '#1C1012',
+        'dark-surface-bright': '#443637',
+        'dark-surface-container-lowest': '#160B0D',
+        'dark-surface-container-low': '#24181A',
+        'dark-surface-container': '#291C1E',
+        'dark-surface-container-high': '#342728',
+        'dark-surface-container-highest': '#3F3133',
+        'dark-on-surface': '#F4DDDF',
+        'dark-surface-variant': '#574144',
+        'dark-on-surface-variant': '#DEBFC2',
+        'dark-outline': '#A68A8D',
+        'dark-outline-variant': '#574144',
+        'dark-inverse-surface': '#F4DDDF',
+        'dark-inverse-on-surface': '#3B2D2F',
+        'dark-inverse-primary': '#AC2D50',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Quicksand"', 'sans-serif'],
+        'headline': ['"Quicksand"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Nunito:wght@400;600;700&amp;family=Quicksand:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-md mx-auto bg-light-surface flex flex-col justify-between px-page-margin py-gutter-xl gap-section">
+
+    <!-- Top Celebration Badge -->
+    <header class="flex items-center justify-center pt-gutter-sm">
+      <span class="inline-flex items-center gap-gutter-xs rounded-full bg-light-tertiary text-light-on-tertiary px-gutter-lg py-gutter-xs">
+        <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">workspace_premium</span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Hoàn thành buổi tập</span>
+      </span>
+    </header>
+
+    <!-- Main Celebration Content -->
+    <main class="flex-1 flex flex-col items-center justify-center gap-section text-center">
+
+      <!-- Mascot Celebration Illustration -->
+      <div class="w-48 h-48 rounded-full overflow-hidden border-2 border-sakura-petal bg-light-surface-container-low">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBYrVlyTeP9KHJNlyPcHlNZpWw6z70saG4_N19HDgWpbnZOQcpjvuS2l-IxmpjEctho_69_P8rLkupW0YqkCDRssbjh2V2v5hAuql4DK1KvwuCLtOsOmjENBSXDSRYbWuTg7kV_bUhr8rQ_WcnkMa1fooiuThLvjbiO7ia4apaIFzc43UX9VUHnlBspTDcDNIm9XAtMld3R8zCWrJOVgg8cfjObb3cF9XCME0msitW5ifZKGABwx9EWoQdkrEkS" alt="Mèo Mochi vỗ tay chúc mừng bạn hoàn thành buổi tập dưới cánh hoa anh đào" class="w-full h-full object-cover" data-stitch-original-src="3b07f8004972e20d===../../images/sakura_cat_celebrate.jpg">
+      </div>
+
+      <!-- Congratulatory Headline -->
+      <div class="flex flex-col gap-gutter-sm max-w-xs">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">Tuyệt vời quá, Linh ơi!</h1>
+        <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Bạn đã hoàn thành trọn vẹn buổi tập Thân dưới nhẹ nhàng cùng mèo Mochi.</p>
+      </div>
+
+      <!-- Summary Metrics -->
+      <section class="w-full grid grid-cols-3 gap-gutter-sm items-stretch" aria-label="Tổng kết buổi tập">
+        <div class="h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Thời gian</span>
+          <span class="font-headline text-title-lg text-light-on-surface tabular-nums" data-design-text-token="title-lg">15 phút</span>
+        </div>
+
+        <div class="h-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Bài tập</span>
+          <span class="font-headline text-title-lg text-light-on-surface tabular-nums" data-design-text-token="title-lg">4 / 4</span>
+        </div>
+
+        <div class="h-full rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs">
+          <span class="font-label text-label-md text-light-tertiary" data-design-text-token="label-md">Chuỗi mới</span>
+          <span class="font-headline text-title-lg text-light-tertiary tabular-nums" data-design-text-token="title-lg">5 ngày</span>
+        </div>
+      </section>
+
+      <!-- Gentle Effort Check-in -->
+      <section class="w-full flex flex-col items-center gap-gutter-md" aria-label="Cảm nhận sau buổi tập">
+        <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Hôm nay bạn thấy buổi tập thế nào?</span>
+        <div class="flex flex-wrap items-center justify-center gap-gutter-sm" role="group" aria-label="Chọn cảm nhận">
+          <button data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="mood-chip rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant px-gutter-lg py-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Nhẹ nhàng</span>
+          </button>
+
+          <button data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="mood-chip rounded-full bg-light-primary text-light-on-primary border border-light-primary px-gutter-lg py-gutter-sm transition-colors duration-state-change ease-state-change">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Vừa sức</span>
+          </button>
+
+          <button data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="mood-chip rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant px-gutter-lg py-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Hơi mệt</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Primary Return Action -->
+    <footer class="w-full pb-gutter-sm">
+      <a href="../home-today-workout/HomeTodayWorkout.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-xl py-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-primary-container active:scale-95">
+        <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+        <span class="font-label text-label-lg" data-design-text-token="label-lg">Quay về trang chủ</span>
+      </a>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const chips = document.querySelectorAll('.mood-chip');
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          chips.forEach(function (c) {
+            c.setAttribute('aria-pressed', 'false');
+            c.classList.remove('bg-light-primary', 'text-light-on-primary', 'border-light-primary');
+            c.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface', 'border-light-outline-variant');
+          });
+          chip.setAttribute('aria-pressed', 'true');
+          chip.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface', 'border-light-outline-variant');
+          chip.classList.add('bg-light-primary', 'text-light-on-primary', 'border-light-primary');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

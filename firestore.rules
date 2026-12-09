@@ -1,0 +1,269 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringListBounded(listVal, maxLen) {
+      return listVal is list
+        && listVal.size() <= maxLen
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 64));
+    }
+
+    function isValidGoal(goal) {
+      return goal in ['Giữ dáng nhẹ nhàng', 'Tăng sức bền', 'Thư giãn cơ thể'];
+    }
+
+    function isValidMood(mood) {
+      return mood in ['Nhẹ nhàng', 'Vừa sức', 'Hơi mệt'];
+    }
+
+    function isValidThemeMode(mode) {
+      return mode in ['light', 'dark'];
+    }
+
+    // Validation Blueprint for UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'goal',
+          'weeklyFrequency',
+          'sessionMinutes',
+          'reminderEnabled',
+          'reminderTime',
+          'mochiTipsEnabled',
+          'themeMode',
+          'onboardingCompleted',
+          'streakDays',
+          'totalMinutes',
+          'totalSessions',
+          'favoriteExerciseIds',
+          'completedTodayIds',
+          'completedDates',
+          'unreadNotificationIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'goal',
+          'weeklyFrequency',
+          'sessionMinutes',
+          'reminderEnabled',
+          'reminderTime',
+          'mochiTipsEnabled',
+          'themeMode',
+          'onboardingCompleted',
+          'streakDays',
+          'totalMinutes',
+          'totalSessions',
+          'favoriteExerciseIds',
+          'completedTodayIds',
+          'completedDates',
+          'unreadNotificationIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.goal is string
+        && data.goal.size() <= 40
+        && isValidGoal(data.goal)
+        && data.weeklyFrequency is int
+        && data.weeklyFrequency >= 1
+        && data.weeklyFrequency <= 7
+        && data.sessionMinutes is int
+        && data.sessionMinutes >= 5
+        && data.sessionMinutes <= 120
+        && data.reminderEnabled is bool
+        && data.reminderTime is string
+        && data.reminderTime.size() == 5
+        && data.reminderTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && data.mochiTipsEnabled is bool
+        && data.themeMode is string
+        && data.themeMode.size() <= 10
+        && isValidThemeMode(data.themeMode)
+        && data.onboardingCompleted is bool
+        && data.streakDays is int
+        && data.streakDays >= 0
+        && data.streakDays <= 3650
+        && data.totalMinutes is int
+        && data.totalMinutes >= 0
+        && data.totalMinutes <= 500000
+        && data.totalSessions is int
+        && data.totalSessions >= 0
+        && data.totalSessions <= 10000
+        && isStringListBounded(data.favoriteExerciseIds, 30)
+        && isStringListBounded(data.completedTodayIds, 20)
+        && isStringListBounded(data.completedDates, 60)
+        && isStringListBounded(data.unreadNotificationIds, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint for WorkoutSession
+    function isValidWorkoutSession(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'workoutTitle',
+          'durationMinutes',
+          'completedExercises',
+          'totalExercises',
+          'mood',
+          'dateKey',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'workoutTitle',
+          'durationMinutes',
+          'completedExercises',
+          'totalExercises',
+          'mood',
+          'dateKey',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.workoutTitle is string
+        && data.workoutTitle.size() >= 1
+        && data.workoutTitle.size() <= 100
+        && data.durationMinutes is int
+        && data.durationMinutes >= 1
+        && data.durationMinutes <= 180
+        && data.completedExercises is int
+        && data.completedExercises >= 0
+        && data.completedExercises <= 30
+        && data.totalExercises is int
+        && data.totalExercises >= 1
+        && data.totalExercises <= 30
+        && data.completedExercises <= data.totalExercises
+        && data.mood is string
+        && data.mood.size() <= 30
+        && isValidMood(data.mood)
+        && data.dateKey is string
+        && data.dateKey.size() == 10
+        && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.createdAt is timestamp;
+    }
+
+    function hasValidParentProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update preferences / onboarding / appearance
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'goal', 'weeklyFrequency', 'sessionMinutes',
+            'reminderEnabled', 'reminderTime', 'mochiTipsEnabled',
+            'themeMode', 'onboardingCompleted', 'updatedAt'
+          ])
+          ||
+          // Action 2: Update workout progress, favorites, streak & notifications
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'streakDays', 'totalMinutes', 'totalSessions',
+            'favoriteExerciseIds', 'completedTodayIds', 'completedDates',
+            'unreadNotificationIds', 'updatedAt'
+          ])
+          ||
+          // Action 3: Reset beginner journey
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'goal', 'weeklyFrequency', 'onboardingCompleted',
+            'streakDays', 'totalMinutes', 'totalSessions',
+            'completedTodayIds', 'completedDates', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified() && isOwner(userId) && isValidId(userId);
+
+      // Subcollection: /users/{userId}/sessions/{sessionId}
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && resource.data.ownerId == request.auth.uid
+          && hasValidParentProfile(userId);
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && resource.data.ownerId == request.auth.uid
+          && hasValidParentProfile(userId);
+
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isValidWorkoutSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasValidParentProfile(userId);
+
+        // Terminal record: completed workout sessions cannot be mutated
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && existing().ownerId == request.auth.uid
+          && hasValidParentProfile(userId);
+      }
+    }
+  }
+}

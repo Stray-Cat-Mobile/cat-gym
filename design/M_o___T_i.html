@@ -1,0 +1,406 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mèo &amp; Tôi — SakuraGym</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f941a5984d85343e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'sakura-petal': '#FFB2BE',
+        'sakura-blush': '#FFD9DE',
+        'sakura-mist': '#FFECEE',
+        'light-primary': '#A92A4D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CA4465',
+        'light-on-primary-container': '#FFFBFF',
+        'light-secondary': '#94483D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD9C8E',
+        'light-on-secondary-container': '#773228',
+        'light-tertiary': '#366647',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#4E7F5E',
+        'light-on-tertiary-container': '#F6FFF4',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F7',
+        'light-on-background': '#24181A',
+        'light-surface': '#FFF8F7',
+        'light-surface-dim': '#EBD5D7',
+        'light-surface-bright': '#FFF8F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0F1',
+        'light-surface-container': '#FFE9EA',
+        'light-surface-container-high': '#FAE3E5',
+        'light-surface-container-highest': '#F4DDDF',
+        'light-on-surface': '#24181A',
+        'light-surface-variant': '#FBDBDE',
+        'light-on-surface-variant': '#574144',
+        'light-outline': '#8B7174',
+        'light-outline-variant': '#DEBFC2',
+        'light-inverse-surface': '#3B2D2F',
+        'light-inverse-on-surface': '#FFECEE',
+        'light-inverse-primary': '#FFB2BE',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB2BE',
+        'dark-on-primary': '#660025',
+        'dark-primary-container': '#EF5F80',
+        'dark-on-primary-container': '#370010',
+        'dark-secondary': '#FFB4A8',
+        'dark-on-secondary': '#591B14',
+        'dark-secondary-container': '#773128',
+        'dark-on-secondary-container': '#FC9B8D',
+        'dark-tertiary': '#9FD3AC',
+        'dark-on-tertiary': '#03391E',
+        'dark-tertiary-container': '#6A9C79',
+        'dark-on-tertiary-container': '#001C0C',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1C1012',
+        'dark-on-background': '#F4DDDF',
+        'dark-surface': '#1C1012',
+        'dark-surface-dim': '#1C1012',
+        'dark-surface-bright': '#443637',
+        'dark-surface-container-lowest': '#160B0D',
+        'dark-surface-container-low': '#24181A',
+        'dark-surface-container': '#291C1E',
+        'dark-surface-container-high': '#342728',
+        'dark-surface-container-highest': '#3F3133',
+        'dark-on-surface': '#F4DDDF',
+        'dark-surface-variant': '#574144',
+        'dark-on-surface-variant': '#DEBFC2',
+        'dark-outline': '#A68A8D',
+        'dark-outline-variant': '#574144',
+        'dark-inverse-surface': '#F4DDDF',
+        'dark-inverse-on-surface': '#3B2D2F',
+        'dark-inverse-primary': '#AC2D50',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Quicksand"', 'sans-serif'],
+        'headline': ['"Quicksand"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Nunito:wght@400;600;700&amp;family=Quicksand:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-md mx-auto bg-light-surface flex flex-col relative">
+
+    <!-- App Header (Shell parity across all Destination screens) -->
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-page-margin py-gutter-md flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-sakura-mist text-light-primary" aria-hidden="true">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2c1.4 0 2.5 1.8 2.5 3.6 0 .9-.3 1.7-.7 2.4.8-.3 1.7-.4 2.5-.1 1.7.6 2.6 2.4 2.1 3.7-.4 1.1-1.5 1.8-2.7 1.9.7.6 1.2 1.4 1.3 2.3.2 1.8-1 3.3-2.4 3.4-1.1.1-2.1-.6-2.6-1.6-.5 1-1.5 1.7-2.6 1.6-1.4-.1-2.6-1.6-2.4-3.4.1-.9.6-1.7 1.3-2.3-1.2-.1-2.3-.8-2.7-1.9-.5-1.3.4-3.1 2.1-3.7.8-.3 1.7-.2 2.5.1-.4-.7-.7-1.5-.7-2.4C9.5 3.8 10.6 2 12 2zm0 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"></path>
+          </svg>
+        </span>
+        <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">SakuraGym</span>
+      </div>
+
+      <!-- COMPONENT: button-icon -->
+      <a href="../notifications/Notifications.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Thông báo" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low active:scale-95"><span class="material-symbols-outlined text-light-primary" aria-hidden="true">notifications</span></a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-28 flex flex-col gap-section">
+
+      <!-- Profile Identity Block -->
+      <section aria-label="Thông tin hồ sơ và mèo đồng hành">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-xl bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex items-center gap-gutter-lg">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAfss8xl0WsvvyjfkC-2XJTLD0x7Uen5GhCCHPpyKF9BFiKyLERmO4agWKmqVOq6u34LZI_iZ7QfJARUm5YRNPc07cbc9pw4kg5jHfqraMMF9q_Y3kNmF9XD5M97tuChb0ntYV3cP0xPd4HKB4BQlEjZDJYu9DCQXkko_FrMFNMSBRBMFCK_KBa68PHVLGsKvgC4mKoRFX6-t_Sc6omE7c95Ls2dgSX67wqG57zPVPKQy2syLQLrJgYpA" alt="Ảnh đại diện mèo Mochi và Linh" class="w-20 h-20 object-cover rounded-full border-2 border-light-primary shrink-0" data-stitch-original-src="a75e097016125f2c===../../images/sakura_cat_coach.jpg">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Linh &amp; Mèo Mochi</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Người mới • Tập cùng nhau từ tháng 12</p>
+            <div class="pt-gutter-xs">
+              <span class="inline-flex items-center gap-gutter-xs rounded-full bg-sakura-blush text-light-on-surface px-gutter-md py-gutter-xs">
+                <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">Mục tiêu: 4 buổi / tuần</span>
+              </span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Training Preferences -->
+      <section class="flex flex-col gap-gutter-md" aria-label="Nhịp độ và nhắc lịch">
+        <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Mục tiêu &amp; Nhịp độ</h2>
+
+        <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant">
+          <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-sakura-mist text-light-primary shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined">schedule</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Thời lượng mỗi buổi</span>
+                <span class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">15 phút nhẹ nhàng</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </div>
+
+          <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-sakura-mist text-light-primary shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined">alarm</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Nhắc lịch tập</span>
+                <span class="font-body text-body-md text-light-on-surface-variant tabular-nums" data-design-text-token="body-md">07:30 sáng hằng ngày</span>
+              </div>
+            </div>
+            <button type="button" role="switch" aria-checked="true" aria-label="Bật nhắc lịch tập" class="toggle-switch w-12 h-7 rounded-full bg-light-primary p-1 flex items-center justify-end transition-colors duration-state-change">
+              <span class="w-5 h-5 rounded-full bg-light-on-primary"></span>
+            </button>
+          </div>
+
+          <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-sakura-mist text-light-primary shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">pets</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Lời khích lệ từ Mochi</span>
+                <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Hiện gợi ý sau mỗi hiệp</span>
+              </div>
+            </div>
+            <button type="button" role="switch" aria-checked="true" aria-label="Bật lời khích lệ từ Mochi" class="toggle-switch w-12 h-7 rounded-full bg-light-primary p-1 flex items-center justify-end transition-colors duration-state-change">
+              <span class="w-5 h-5 rounded-full bg-light-on-primary"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Gemini AI Assistant Settings -->
+      <section class="flex flex-col gap-gutter-md" aria-label="Trợ lý AI Gemini">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Trợ lý AI (Gemini API)</h2>
+          <span id="gemini-badge" class="rounded-full bg-sakura-mist text-light-primary px-gutter-md py-gutter-xs font-label text-label-md" data-design-text-token="label-md">Chưa kết nối</span>
+        </div>
+
+        <article class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Nhập Gemini API key để mèo Mochi trả lời câu hỏi về tư thế và lịch tập riêng cho bạn.
+          </p>
+
+          <div class="flex items-center gap-gutter-sm">
+            <label for="gemini-key-input" class="sr-only">Gemini API Key</label>
+            <input id="gemini-key-input" type="password" placeholder="Dán Gemini API key..." class="flex-1 rounded-full bg-light-surface-container-low border border-light-outline-variant px-gutter-lg py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+            <button id="save-gemini-btn" type="button" class="shrink-0 rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm font-label text-label-md transition-colors duration-state-change hover:bg-light-primary-container">
+              <span data-design-text-token="label-md">Lưu</span>
+            </button>
+          </div>
+
+          <a href="../ai-coach/AiCoach.html" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-sakura-mist text-light-primary border border-light-outline-variant px-gutter-lg py-gutter-sm transition-colors duration-state-change hover:bg-sakura-blush">
+            <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_awesome</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Mở Trợ lý AI Mèo Mochi</span>
+          </a>
+        </article>
+      </section>
+
+      <!-- Appearance & Account -->
+      <section class="flex flex-col gap-gutter-md" aria-label="Giao diện và tài khoản">
+        <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Giao diện &amp; Lộ trình</h2>
+
+        <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant">
+          <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-sakura-mist text-light-primary shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">spa</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Chủ đề giao diện</span>
+                <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Hoa anh đào ấm áp</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </div>
+
+          <a href="../onboarding-welcome/OnboardingWelcome.html" class="p-gutter-lg flex items-center justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <div class="flex items-center gap-gutter-md">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-light-surface-container text-light-on-surface shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined">refresh</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Đặt lại lộ trình cơ bản</span>
+                <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Bắt đầu lại từ tuần 1</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Isolated Destructive Action -->
+      <div class="pt-gutter-sm">
+        <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-surface-container-lowest text-light-error border border-light-outline-variant px-gutter-xl py-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-error-container">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">logout</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Đăng xuất tài khoản</span>
+        </button>
+      </div>
+
+    </main>
+
+    <!-- Floating Mochi AI Chat Bubble -->
+    <div class="fixed bottom-20 left-1/2 -translate-x-1/2 w-full max-w-md px-page-margin z-30 flex justify-end pointer-events-none">
+      <a href="../ai-coach/AiCoach.html" aria-label="Hỏi Trợ lý AI Mèo Mochi" class="pointer-events-auto inline-flex items-center gap-gutter-xs rounded-full bg-light-primary text-light-on-primary border-2 border-light-surface-container-lowest px-gutter-md py-gutter-sm shadow-md transition-transform duration-state-change ease-state-change hover:bg-light-primary-container active:scale-95">
+        <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_awesome</span>
+        <span class="font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">Hỏi Mochi AI</span>
+      </a>
+    </div>
+
+    <!-- Bottom Navigation Bar (Shell parity, "Mèo & Tôi" active) -->
+    <nav aria-label="Điều hướng chính" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-20 bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-md py-gutter-sm">
+      <ul class="grid grid-cols-4 gap-gutter-xs">
+        <li>
+          <a href="../home-today-workout/HomeTodayWorkout.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">home</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Hôm nay</span>
+          </a>
+        </li>
+        <li>
+          <a href="../exercise-library/ExerciseLibrary.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">fitness_center</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Bài tập</span>
+          </a>
+        </li>
+        <li>
+          <a href="../progress-calendar/ProgressCalendar.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Tiến độ</span>
+          </a>
+        </li>
+        <li>
+          <a href="../profile-cat/ProfileCat.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md bg-sakura-mist text-light-primary">
+            <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">pets</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Mèo &amp; Tôi</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const switches = document.querySelectorAll('.toggle-switch');
+      switches.forEach(function (sw) {
+        sw.addEventListener('click', function () {
+          const isOn = sw.getAttribute('aria-checked') === 'true';
+          const nextOn = !isOn;
+          sw.setAttribute('aria-checked', String(nextOn));
+          if (nextOn) {
+            sw.classList.remove('bg-light-surface-container-highest', 'justify-start');
+            sw.classList.add('bg-light-primary', 'justify-end');
+          } else {
+            sw.classList.remove('bg-light-primary', 'justify-end');
+            sw.classList.add('bg-light-surface-container-highest', 'justify-start');
+          }
+        });
+      });
+      const keyInput = document.getElementById('gemini-key-input');
+      const saveBtn = document.getElementById('save-gemini-btn');
+      const badge = document.getElementById('gemini-badge');
+
+      function setConnectedState(connected) {
+        if (connected) {
+          badge.textContent = 'Đã kết nối';
+          badge.classList.remove('bg-sakura-mist', 'text-light-primary');
+          badge.classList.add('bg-light-tertiary', 'text-light-on-tertiary');
+        } else {
+          badge.textContent = 'Chưa kết nối';
+          badge.classList.remove('bg-light-tertiary', 'text-light-on-tertiary');
+          badge.classList.add('bg-sakura-mist', 'text-light-primary');
+        }
+      }
+
+      try {
+        const existing = localStorage.getItem('sakuragym_gemini_key');
+        if (existing) {
+          keyInput.value = existing;
+          setConnectedState(true);
+        }
+      } catch (e) {}
+
+      saveBtn.addEventListener('click', function () {
+        const val = (keyInput.value || '').trim();
+        try {
+          if (val) {
+            localStorage.setItem('sakuragym_gemini_key', val);
+          } else {
+            localStorage.removeItem('sakuragym_gemini_key');
+          }
+        } catch (e) {}
+        setConnectedState(Boolean(val));
+      });
+    })();
+  </script>
+
+
+</body></html>

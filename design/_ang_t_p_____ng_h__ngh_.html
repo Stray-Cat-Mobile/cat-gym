@@ -1,0 +1,343 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đang tập &amp; Đồng hồ nghỉ — SakuraGym</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f941a5984d85343e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'sakura-petal': '#FFB2BE',
+        'sakura-blush': '#FFD9DE',
+        'sakura-mist': '#FFECEE',
+        'light-primary': '#A92A4D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CA4465',
+        'light-on-primary-container': '#FFFBFF',
+        'light-secondary': '#94483D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD9C8E',
+        'light-on-secondary-container': '#773228',
+        'light-tertiary': '#366647',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#4E7F5E',
+        'light-on-tertiary-container': '#F6FFF4',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F7',
+        'light-on-background': '#24181A',
+        'light-surface': '#FFF8F7',
+        'light-surface-dim': '#EBD5D7',
+        'light-surface-bright': '#FFF8F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0F1',
+        'light-surface-container': '#FFE9EA',
+        'light-surface-container-high': '#FAE3E5',
+        'light-surface-container-highest': '#F4DDDF',
+        'light-on-surface': '#24181A',
+        'light-surface-variant': '#FBDBDE',
+        'light-on-surface-variant': '#574144',
+        'light-outline': '#8B7174',
+        'light-outline-variant': '#DEBFC2',
+        'light-inverse-surface': '#3B2D2F',
+        'light-inverse-on-surface': '#FFECEE',
+        'light-inverse-primary': '#FFB2BE',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB2BE',
+        'dark-on-primary': '#660025',
+        'dark-primary-container': '#EF5F80',
+        'dark-on-primary-container': '#370010',
+        'dark-secondary': '#FFB4A8',
+        'dark-on-secondary': '#591B14',
+        'dark-secondary-container': '#773128',
+        'dark-on-secondary-container': '#FC9B8D',
+        'dark-tertiary': '#9FD3AC',
+        'dark-on-tertiary': '#03391E',
+        'dark-tertiary-container': '#6A9C79',
+        'dark-on-tertiary-container': '#001C0C',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1C1012',
+        'dark-on-background': '#F4DDDF',
+        'dark-surface': '#1C1012',
+        'dark-surface-dim': '#1C1012',
+        'dark-surface-bright': '#443637',
+        'dark-surface-container-lowest': '#160B0D',
+        'dark-surface-container-low': '#24181A',
+        'dark-surface-container': '#291C1E',
+        'dark-surface-container-high': '#342728',
+        'dark-surface-container-highest': '#3F3133',
+        'dark-on-surface': '#F4DDDF',
+        'dark-surface-variant': '#574144',
+        'dark-on-surface-variant': '#DEBFC2',
+        'dark-outline': '#A68A8D',
+        'dark-outline-variant': '#574144',
+        'dark-inverse-surface': '#F4DDDF',
+        'dark-inverse-on-surface': '#3B2D2F',
+        'dark-inverse-primary': '#AC2D50',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Quicksand"', 'sans-serif'],
+        'headline': ['"Quicksand"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Nunito:wght@400;600;700&amp;family=Quicksand:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-md mx-auto bg-light-surface flex flex-col relative">
+
+    <!-- Task Flow Header (Back button + Progress + Sound) -->
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-page-margin py-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <a href="../home-today-workout/HomeTodayWorkout.html" aria-label="Thoát buổi tập" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </a>
+
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface-variant tabular-nums" data-design-text-token="label-md">Bài 2 / 4</span>
+          <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Squat không tạ</span>
+        </div>
+
+        <button id="sound-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Bật hoặc tắt âm báo" aria-pressed="true" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined" id="sound-icon" aria-hidden="true">volume_up</span>
+        </button>
+      </div>
+
+      <!-- Session Progress Bar -->
+      <div class="w-full h-2 rounded-full bg-sakura-mist overflow-hidden" role="progressbar" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ buổi tập">
+        <div class="w-1/2 h-full rounded-full bg-light-primary"></div>
+      </div>
+    </header>
+
+    <!-- Focused Single-Column Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col justify-between gap-section">
+
+      <!-- Exercise Visual & Set Progress -->
+      <section class="flex flex-col gap-gutter-md" aria-label="Động tác hiện tại">
+        <div class="w-full rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low relative">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBfc8AJMxquTwukxhHJxWg-tCPYDO2dBk7UVazYDHqholvzbe0DZCRWwUoXpuGCLFGv6qXPKC_uFiiqyM4NkRqCkdGIlLCuEHyXL0hFFMG7nRc-qlMy3txbyQ9emUsoF36SXQm9sdNNLmcDW17UMI-mkG3y9_KMfT55MX8uUF_GkyZ08T4DZCHDL4kGUZ5sQal_khgsznsNr1rMytI1gIygX9Hse25CuQVk7PudD20RZ1nQH4OdzjRSHxo" alt="Mèo Mochi hướng dẫn động tác squat không tạ" class="w-full h-44 object-cover" data-stitch-original-src="dcf5f3c377b1882a===../../images/sakura_cat_squat.jpg">
+        </div>
+
+        <!-- Set Pills -->
+        <div class="grid grid-cols-3 gap-gutter-sm" role="list" aria-label="Các hiệp tập">
+          <div role="listitem" class="rounded-lg bg-light-tertiary text-light-on-tertiary px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+            <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">Hiệp 1</span>
+          </div>
+          <div role="listitem" id="set-2-pill" class="rounded-lg bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">spa</span>
+            <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">Hiệp 2</span>
+          </div>
+          <div role="listitem" id="set-3-pill" class="rounded-lg bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-xs">
+            <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">Hiệp 3</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rest Timer Card -->
+      <section aria-label="Đồng hồ nghỉ giữa hiệp">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col items-center gap-gutter-md text-center">
+          <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md" id="timer-status">Nghỉ giữa hiệp • 12 lần / hiệp</span>
+
+          <!-- Circular Countdown Ring -->
+          <div class="relative w-40 h-40 flex items-center justify-center">
+            <svg class="w-40 h-40 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="8" class="text-sakura-mist"></circle>
+              <circle id="timer-ring" cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0" class="text-light-primary transition-all duration-surface-enter"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center gap-gutter-xs">
+              <span id="timer-display" class="font-mono text-display-lg-mobile text-light-on-surface tabular-nums" data-design-text-token="display-lg-mobile">00:45</span>
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">giây nghỉ</span>
+            </div>
+          </div>
+
+          <!-- Timer Controls -->
+          <div class="flex items-center justify-center gap-gutter-sm">
+            <button id="add-time-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container text-light-on-surface border border-light-outline-variant px-gutter-lg py-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high active:scale-95">
+              <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">+15 giây</span>
+            </button>
+
+            <button id="toggle-timer-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container text-light-on-surface border border-light-outline-variant px-gutter-lg py-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high active:scale-95">
+              <span class="material-symbols-outlined text-body-md text-light-primary" id="timer-toggle-icon" aria-hidden="true">play_arrow</span>
+              <span class="font-label text-label-md" id="timer-toggle-label" data-design-text-token="label-md">Bấm giờ nghỉ</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Bottom Action Stack -->
+      <section class="flex flex-col gap-gutter-sm pb-gutter-sm" aria-label="Hành động chính">
+        <!-- COMPONENT: button-with-icon -->
+        <button id="complete-set-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary text-light-on-primary px-gutter-xl py-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-primary-container active:scale-95">
+          <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+          <span class="font-label text-label-lg" id="complete-set-label" data-design-text-token="label-lg">Hoàn thành hiệp 2</span>
+        </button>
+
+        <a href="../exercise-detail/ExerciseDetail.html" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant px-gutter-lg py-gutter-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-light-primary text-body-lg" aria-hidden="true">menu_book</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Xem lại hướng dẫn tư thế</span>
+        </a>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const totalInitial = 45;
+      let remaining = 45;
+      let totalDuration = 45;
+      let intervalId = null;
+      const circumference = 326.73;
+
+      const display = document.getElementById('timer-display');
+      const ring = document.getElementById('timer-ring');
+      const toggleBtn = document.getElementById('toggle-timer-btn');
+      const toggleIcon = document.getElementById('timer-toggle-icon');
+      const toggleLabel = document.getElementById('timer-toggle-label');
+      const addTimeBtn = document.getElementById('add-time-btn');
+      const completeBtn = document.getElementById('complete-set-btn');
+      const completeLabel = document.getElementById('complete-set-label');
+      const soundBtn = document.getElementById('sound-btn');
+      const soundIcon = document.getElementById('sound-icon');
+
+      function renderTimer() {
+        const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+        const secs = String(remaining % 60).padStart(2, '0');
+        display.textContent = mins + ':' + secs;
+        const progress = totalDuration > 0 ? (totalDuration - remaining) / totalDuration : 0;
+        ring.style.strokeDashoffset = String(circumference * progress);
+      }
+
+      function stopTimer() {
+        if (intervalId !== null) {
+          clearInterval(intervalId);
+          intervalId = null;
+        }
+        toggleIcon.textContent = 'play_arrow';
+        toggleLabel.textContent = 'Bấm giờ nghỉ';
+      }
+
+      toggleBtn.addEventListener('click', function () {
+        if (intervalId !== null) {
+          stopTimer();
+        } else {
+          if (remaining <= 0) {
+            remaining = totalInitial;
+            totalDuration = totalInitial;
+          }
+          toggleIcon.textContent = 'pause';
+          toggleLabel.textContent = 'Tạm dừng';
+          intervalId = setInterval(function () {
+            if (remaining > 0) {
+              remaining -= 1;
+              renderTimer();
+            } else {
+              stopTimer();
+            }
+          }, 1000);
+        }
+      });
+
+      addTimeBtn.addEventListener('click', function () {
+        remaining += 15;
+        totalDuration += 15;
+        renderTimer();
+      });
+
+      let currentSet = 2;
+      completeBtn.addEventListener('click', function () {
+        if (currentSet === 2) {
+          const set2 = document.getElementById('set-2-pill');
+          const set3 = document.getElementById('set-3-pill');
+          set2.className = 'rounded-lg bg-light-tertiary text-light-on-tertiary px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-xs';
+          set3.className = 'rounded-lg bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-xs';
+          currentSet = 3;
+          completeLabel.textContent = 'Hoàn thành hiệp 3';
+          remaining = 45;
+          totalDuration = 45;
+          renderTimer();
+        } else {
+          stopTimer();
+          window.location.href = '../workout-complete/WorkoutComplete.html';
+        }
+      });
+
+      soundBtn.addEventListener('click', function () {
+        const isOn = soundBtn.getAttribute('aria-pressed') === 'true';
+        soundBtn.setAttribute('aria-pressed', String(!isOn));
+        soundIcon.textContent = isOn ? 'volume_off' : 'volume_up';
+      });
+    })();
+  </script>
+
+
+</body></html>

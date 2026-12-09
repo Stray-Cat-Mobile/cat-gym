@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Hồ sơ tập luyện, mục tiêu, chuỗi ngày và tùy chọn của người dùng SakuraGym.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID của người dùng."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Tên hiển thị của người dùng."
+        },
+        "goal": {
+          "type": "string",
+          "enum": ["Giữ dáng nhẹ nhàng", "Tăng sức bền", "Thư giãn cơ thể"],
+          "description": "Mục tiêu tập luyện chính."
+        },
+        "weeklyFrequency": {
+          "type": "integer",
+          "description": "Số buổi tập mục tiêu mỗi tuần (3, 4 hoặc 5)."
+        },
+        "sessionMinutes": {
+          "type": "integer",
+          "description": "Thời lượng mỗi buổi tập tính bằng phút."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Bật hoặc tắt nhắc lịch tập hằng ngày."
+        },
+        "reminderTime": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Giờ nhắc tập theo định dạng HH:MM."
+        },
+        "mochiTipsEnabled": {
+          "type": "boolean",
+          "description": "Hiển thị lời khích lệ từ mèo Mochi sau mỗi hiệp."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "description": "Chế độ sáng/tối giao diện Hoa anh đào."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Đánh dấu người dùng đã hoàn tất thiết lập ban đầu."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Số ngày tập liên tiếp hiện tại."
+        },
+        "totalMinutes": {
+          "type": "integer",
+          "description": "Tổng số phút tập tích lũy trong tháng."
+        },
+        "totalSessions": {
+          "type": "integer",
+          "description": "Tổng số buổi tập đã hoàn thành."
+        },
+        "favoriteExerciseIds": {
+          "type": "array",
+          "description": "Danh sách mã bài tập yêu thích (tối đa 30)."
+        },
+        "completedTodayIds": {
+          "type": "array",
+          "description": "Danh sách mã bài tập đã hoàn thành hôm nay (tối đa 20)."
+        },
+        "completedDates": {
+          "type": "array",
+          "description": "Danh sách ngày đã hoàn thành tập định dạng YYYY-MM-DD (tối đa 60)."
+        },
+        "unreadNotificationIds": {
+          "type": "array",
+          "description": "Danh sách mã thông báo chưa đọc (tối đa 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm tạo hồ sơ (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm cập nhật gần nhất (server timestamp)."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "goal",
+        "weeklyFrequency",
+        "sessionMinutes",
+        "reminderEnabled",
+        "reminderTime",
+        "mochiTipsEnabled",
+        "themeMode",
+        "onboardingCompleted",
+        "streakDays",
+        "totalMinutes",
+        "totalSessions",
+        "favoriteExerciseIds",
+        "completedTodayIds",
+        "completedDates",
+        "unreadNotificationIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutSession": {
+      "title": "WorkoutSession",
+      "description": "Bản ghi một buổi tập đã hoàn thành.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID người sở hữu buổi tập."
+        },
+        "workoutTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Tên buổi tập đã hoàn thành."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Thời lượng buổi tập (1-180 phút)."
+        },
+        "completedExercises": {
+          "type": "integer",
+          "description": "Số bài tập đã hoàn thành."
+        },
+        "totalExercises": {
+          "type": "integer",
+          "description": "Tổng số bài tập trong buổi."
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["Nhẹ nhàng", "Vừa sức", "Hơi mệt"],
+          "description": "Cảm nhận sau buổi tập."
+        },
+        "dateKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Ngày hoàn thành theo định dạng YYYY-MM-DD."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm hoàn thành (server timestamp)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "workoutTitle",
+        "durationMinutes",
+        "completedExercises",
+        "totalExercises",
+        "mood",
+        "dateKey",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Hồ sơ tập luyện và tiến độ cá nhân của từng người dùng."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/WorkoutSession"
+      },
+      "description": "Lịch sử các buổi tập đã hoàn thành của người dùng."
+    }
+  }
+}
