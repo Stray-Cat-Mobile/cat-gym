@@ -25,6 +25,7 @@ jobs:
       - name: Install JS dependencies and build web bundle
         run: |
           bun install --frozen-lockfile
+          bun run lint
           bun run build
 
       - name: Prepare iOS web resources and app icon
