@@ -40,7 +40,7 @@ export function WorkoutCompleteScreen({
         </header>
 
         {/* Main Celebration Content */}
-        <main className="flex-1 flex flex-col items-center justify-center gap-section text-center">
+        <main className="grow flex flex-col items-center justify-center gap-section text-center">
           {/* Mascot Celebration Illustration */}
           <div className="w-48 h-48 rounded-full overflow-hidden border-2 border-sakura-petal bg-light-surface-container-low dark:bg-dark-surface-container">
             <ResilientImage
@@ -63,7 +63,7 @@ export function WorkoutCompleteScreen({
 
           {/* Summary Metrics */}
           <section className="w-full grid grid-cols-3 gap-gutter-sm items-stretch" aria-label="Tổng kết buổi tập">
-            <div className="h-full rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs">
+            <div className="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs">
               <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Thời gian
               </span>
@@ -72,7 +72,7 @@ export function WorkoutCompleteScreen({
               </span>
             </div>
 
-            <div className="h-full rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs">
+            <div className="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs">
               <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Bài tập
               </span>
@@ -81,7 +81,7 @@ export function WorkoutCompleteScreen({
               </span>
             </div>
 
-            <div className="h-full rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs">
+            <div className="rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs">
               <span className="font-label text-label-md text-light-tertiary dark:text-dark-tertiary">
                 Chuỗi mới
               </span>

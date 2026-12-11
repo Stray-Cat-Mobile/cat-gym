@@ -234,7 +234,7 @@ export function ActiveWorkoutScreen({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-md lg:max-w-3xl mx-auto px-page-margin lg:px-8 py-gutter-lg flex flex-col justify-between lg:justify-center gap-section lg:gap-10">
+      <main className="grow w-full max-w-md lg:max-w-3xl mx-auto px-page-margin lg:px-8 py-gutter-lg flex flex-col justify-between lg:justify-center gap-section lg:gap-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-section items-center">
           {/* Exercise Visual & Set Pills */}
           <section className="lg:col-span-6 flex flex-col gap-gutter-md" aria-label="Động tác hiện tại">

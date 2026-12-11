@@ -145,26 +145,26 @@ export function ProgressCalendarScreen({
 
       {/* Glanceable Top Metrics */}
       <section className="grid grid-cols-2 gap-gutter-md items-stretch" aria-label="Chỉ số tổng quan">
-        <article className="h-full rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+        <article className="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
           <div className="flex items-center justify-between gap-gutter-xs">
             <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-sakura-mist dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary">
               <MaterialIcon name="local_fire_department" filled />
             </span>
             <span className="font-label text-label-md text-light-tertiary dark:text-dark-tertiary">
-              {userState.streakDays > 0 ? 'Đang giữ nhịp' : 'Sẵn sàng'}
+              Chuỗi liên tiếp
             </span>
           </div>
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface tabular-nums">
               {userState.streakDays} ngày
             </span>
-            <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Chuỗi liên tiếp • Tổng {userState.totalSessions} buổi
+            <span className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+              Tổng {userState.totalSessions} buổi
             </span>
           </div>
         </article>
 
-        <article className="h-full rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+        <article className="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
           <div className="flex items-center justify-between gap-gutter-xs">
             <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-sakura-mist dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary">
               <MaterialIcon name="schedule" />
@@ -268,7 +268,7 @@ export function ProgressCalendarScreen({
                     onClick={() => setSelectedDateKey(cell.dateKey)}
                     aria-label={`Ngày ${cell.dayNumber} tháng ${viewMonth + 1}${cell.isCompleted ? ', đã tập' : cell.isToday ? ', hôm nay' : ''}`}
                     aria-pressed={isSelected}
-                    className={`mx-auto inline-flex items-center justify-center w-9 h-9 rounded-full font-label text-label-md tabular-nums transition-colors ${pillClass}`}
+                    className={`mx-auto inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 max-w-full rounded-full font-label text-label-md tabular-nums transition-colors ${pillClass}`}
                   >
                     {cell.dayNumber}
                   </button>
@@ -346,7 +346,7 @@ export function ProgressCalendarScreen({
                     : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low'
                 }`}
               >
-                <div className="flex items-center gap-gutter-md">
+                <div className="flex items-center gap-gutter-md min-w-0 flex-1">
                   <span
                     className={`inline-flex items-center justify-center w-10 h-10 rounded-full shrink-0 ${
                       m.achieved
@@ -356,7 +356,7 @@ export function ProgressCalendarScreen({
                   >
                     <MaterialIcon name={m.icon} filled />
                   </span>
-                  <div className="flex flex-col gap-gutter-xs">
+                  <div className="flex flex-col gap-gutter-xs min-w-0">
                     <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                       {m.title}
                     </h3>

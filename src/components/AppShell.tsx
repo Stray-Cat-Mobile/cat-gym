@@ -109,15 +109,15 @@ export function AppShell({
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 min-h-screen w-full max-w-md mx-auto lg:max-w-none bg-light-surface dark:bg-dark-surface flex flex-col relative">
-        {/* Mobile Sticky App Header (exact Stitch parity) */}
-        <header className="lg:hidden sticky top-0 z-20 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-sm border-b border-light-outline-variant dark:border-dark-outline-variant px-page-margin py-gutter-md flex items-center justify-between">
+      <div className="w-full lg:flex-1 min-h-screen max-w-md mx-auto lg:max-w-none bg-light-surface dark:bg-dark-surface flex flex-col relative">
+        {/* Mobile Sticky App Header */}
+        <header className="lg:hidden sticky top-0 z-20 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-sm border-b border-light-outline-variant dark:border-dark-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
           <button
             type="button"
             onClick={() => onSelectTab('home')}
-            className="flex items-center gap-gutter-sm min-h-[44px]"
+            className="flex items-center gap-gutter-sm min-h-[44px] min-w-0"
           >
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-sakura-mist dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary">
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-sakura-mist dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary shrink-0">
               <SakuraBrandMark className="w-5 h-5" />
             </span>
             <span className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
@@ -125,40 +125,39 @@ export function AppShell({
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenNotifications}
-            aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
-            className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant transition-colors duration-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container active:scale-95"
-          >
-            <MaterialIcon name="notifications" className="text-light-primary dark:text-dark-primary" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[10px] font-bold flex items-center justify-center tabular-nums">
-                {unreadCount}
-              </span>
+          <div className="flex items-center gap-gutter-xs shrink-0">
+            {showFloatingAi && (
+              <button
+                type="button"
+                onClick={onOpenAiCoach}
+                aria-label="Hỏi Trợ lý AI Mèo Mochi"
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-3 py-1.5 font-label text-label-md transition-colors duration-state-change hover:bg-light-primary-container active:scale-95 whitespace-nowrap"
+              >
+                <MaterialIcon name="auto_awesome" filled className="text-body-md" />
+                <span>Mochi AI</span>
+              </button>
             )}
-          </button>
+
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
+              className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant transition-colors duration-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container active:scale-95"
+            >
+              <MaterialIcon name="notifications" className="text-light-primary dark:text-dark-primary" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+          </div>
         </header>
 
         {/* Scrollable Content */}
-        <main className="flex-1 w-full lg:max-w-5xl lg:mx-auto px-page-margin lg:px-10 pt-gutter-lg lg:pt-8 pb-28 lg:pb-12 flex flex-col gap-section">
+        <main className="grow w-full lg:max-w-5xl lg:mx-auto px-page-margin lg:px-10 pt-gutter-lg lg:pt-8 pb-28 lg:pb-12 flex flex-col gap-section">
           {children}
         </main>
-
-        {/* Mobile Floating Mochi AI Chat Bubble */}
-        {showFloatingAi && (
-          <div className="lg:hidden fixed bottom-20 left-1/2 -translate-x-1/2 w-full max-w-md px-page-margin z-30 flex justify-end pointer-events-none">
-            <button
-              type="button"
-              onClick={onOpenAiCoach}
-              aria-label="Hỏi Trợ lý AI Mèo Mochi"
-              className="pointer-events-auto min-h-[44px] inline-flex items-center gap-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-2 border-light-surface-container-lowest dark:border-dark-surface px-gutter-md py-gutter-sm shadow-md transition-transform duration-state-change hover:bg-light-primary-container active:scale-95"
-            >
-              <MaterialIcon name="auto_awesome" filled className="text-body-lg" />
-              <span className="font-label text-label-md whitespace-nowrap">Hỏi Mochi AI</span>
-            </button>
-          </div>
-        )}
 
         {/* Mobile Bottom Navigation Bar */}
         <nav

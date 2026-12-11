@@ -66,7 +66,7 @@ export function ExerciseDetailScreen({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-md lg:max-w-4xl mx-auto px-page-margin lg:px-8 pt-gutter-lg pb-12 flex flex-col gap-section">
+      <main className="grow w-full max-w-md lg:max-w-4xl mx-auto px-page-margin lg:px-8 pt-gutter-lg pb-12 flex flex-col gap-section">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-section items-start">
           {/* Visual Demo, Attributes & Muscle Diagram */}
           <div className="lg:col-span-6 flex flex-col gap-section">
@@ -106,7 +106,7 @@ export function ExerciseDetailScreen({
 
               {/* Key Attributes Row */}
               <div className="grid grid-cols-3 gap-gutter-sm items-stretch">
-                <div className="h-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs text-center">
+                <div className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs text-center">
                   <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Số hiệp
                   </span>
@@ -114,7 +114,7 @@ export function ExerciseDetailScreen({
                     {exercise.sets} hiệp
                   </span>
                 </div>
-                <div className="h-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs text-center">
+                <div className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs text-center">
                   <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Số lần
                   </span>
@@ -122,7 +122,7 @@ export function ExerciseDetailScreen({
                     {exercise.repsLabel}
                   </span>
                 </div>
-                <div className="h-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs text-center">
+                <div className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col items-center justify-center gap-gutter-xs text-center">
                   <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Thời gian nghỉ
                   </span>

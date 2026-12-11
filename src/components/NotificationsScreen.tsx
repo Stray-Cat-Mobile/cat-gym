@@ -51,7 +51,7 @@ export function NotificationsScreen({
       </header>
 
       {/* Notifications List */}
-      <main className="flex-1 w-full max-w-md lg:max-w-2xl mx-auto px-page-margin lg:px-8 py-gutter-lg flex flex-col gap-gutter-md">
+      <main className="grow w-full max-w-md lg:max-w-2xl mx-auto px-page-margin lg:px-8 py-gutter-lg flex flex-col gap-gutter-md">
         {notifications.length === 0 ? (
           <div className="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-sm my-6">
             <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-sakura-mist dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary">

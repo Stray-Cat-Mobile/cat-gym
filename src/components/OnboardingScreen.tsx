@@ -46,7 +46,7 @@ export function OnboardingScreen({
         </header>
 
         {/* Onboarding Body */}
-        <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-section items-center">
+        <main className="grow grid grid-cols-1 lg:grid-cols-12 gap-section items-center">
           {/* Mascot & Welcome */}
           <section
             className="lg:col-span-5 flex flex-col items-center text-center gap-gutter-md"

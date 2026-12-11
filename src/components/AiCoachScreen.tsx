@@ -120,7 +120,7 @@ export function AiCoachScreen({
 
       {/* Chat Messages Area */}
       <main
-        className="flex-1 w-full max-w-md lg:max-w-2xl mx-auto px-page-margin lg:px-8 pt-gutter-lg pb-44 flex flex-col gap-gutter-lg"
+        className="grow w-full max-w-md lg:max-w-2xl mx-auto px-page-margin lg:px-8 pt-gutter-lg pb-44 flex flex-col gap-gutter-lg"
         aria-live="polite"
       >
         {/* Hint Banner */}

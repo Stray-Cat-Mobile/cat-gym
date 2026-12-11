@@ -157,7 +157,7 @@ export function ExerciseLibraryScreen({
             className="min-h-[44px] shrink-0 inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-lg py-gutter-sm font-label text-label-md transition-colors duration-state-change hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-95 whitespace-nowrap"
           >
             <MaterialIcon name={showCreateForm ? 'close' : 'add'} className="text-body-lg" />
-            <span>{showCreateForm ? 'Đóng biểu mẫu' : '+ Tạo bài tập mới'}</span>
+            <span>{showCreateForm ? 'Đóng biểu mẫu' : 'Tạo bài tập mới'}</span>
           </button>
         </div>
 
@@ -328,7 +328,7 @@ export function ExerciseLibraryScreen({
 
         {/* Search Input & Favorites Toggle */}
         <div className="flex flex-col sm:flex-row gap-gutter-sm items-stretch sm:items-center">
-          <div className="relative flex-1">
+          <div className="relative w-full sm:flex-1 min-w-0">
             <MaterialIcon
               name="search"
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant text-body-lg pointer-events-none"
@@ -407,7 +407,7 @@ export function ExerciseLibraryScreen({
                 type="button"
                 onClick={() => onChangeFilter(isSelected ? 'all' : groupMeta.key)}
                 aria-pressed={isSelected}
-                className={`h-full text-left rounded-xl border p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ${
+                className={`w-full text-left rounded-xl border p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ${
                   isSelected
                     ? 'bg-sakura-mist dark:bg-dark-surface-container-high border-light-primary dark:border-dark-primary'
                     : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container'
@@ -502,7 +502,7 @@ export function ExerciseLibraryScreen({
                           />
                         )}
                       </div>
-                      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums truncate">
+                      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums text-pretty">
                         {exercise.summaryLine}
                       </p>
                     </div>
