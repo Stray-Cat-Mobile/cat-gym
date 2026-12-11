@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+ios/web/
+ios/SakuraGym.xcodeproj/
+ios/SakuraGym/Assets.xcassets/AppIcon.appiconset/AppIcon.png

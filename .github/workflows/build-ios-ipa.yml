@@ -1,0 +1,91 @@
+name: Build iOS IPA (TrollStore)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'App marketing version (CFBundleShortVersionString)'
+        required: false
+        default: '1.0.0'
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install JS dependencies and build web bundle
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: Prepare iOS web resources and app icon
+        run: bash scripts/prepare-ios.sh
+
+      - name: Install XcodeGen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+
+      - name: Generate Xcode project
+        run: |
+          cd ios
+          xcodegen generate
+
+      - name: Build unsigned iOS archive (arm64)
+        env:
+          VERSION: ${{ github.event.inputs.version || '1.0.0' }}
+        run: |
+          xcodebuild archive \
+            -project ios/SakuraGym.xcodeproj \
+            -scheme SakuraGym \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/SakuraGym.xcarchive" \
+            ARCHS=arm64 \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+            MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_BITCODE=NO
+
+      - name: Package and verify unsigned TrollStore IPA
+        env:
+          VERSION: ${{ github.event.inputs.version || '1.0.0' }}
+        run: |
+          APP_SRC="$RUNNER_TEMP/SakuraGym.xcarchive/Products/Applications/SakuraGym.app"
+          WORK_DIR="$RUNNER_TEMP/ipa_work"
+          OUT_DIR="$RUNNER_TEMP/ipa_out"
+          IPA_NAME="SakuraGym-v${VERSION}-b${GITHUB_RUN_NUMBER}-iOS16-TrollStore.ipa"
+
+          rm -rf "$WORK_DIR" "$OUT_DIR"
+          mkdir -p "$WORK_DIR/Payload" "$OUT_DIR"
+          cp -R "$APP_SRC" "$WORK_DIR/Payload/SakuraGym.app"
+
+          rm -rf "$WORK_DIR/Payload/SakuraGym.app/_CodeSignature"
+          rm -f "$WORK_DIR/Payload/SakuraGym.app/embedded.mobileprovision"
+
+          file "$WORK_DIR/Payload/SakuraGym.app/SakuraGym" | grep -q "arm64"
+          plutil -lint "$WORK_DIR/Payload/SakuraGym.app/Info.plist"
+          test -f "$WORK_DIR/Payload/SakuraGym.app/web/index.html"
+          test -d "$WORK_DIR/Payload/SakuraGym.app/web/src/assets/images"
+
+          cd "$WORK_DIR"
+          zip -qry "$OUT_DIR/$IPA_NAME" Payload
+          ls -lh "$OUT_DIR/$IPA_NAME"
+
+      - name: Upload TrollStore IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SakuraGym-iOS-TrollStore-IPA
+          path: ${{ runner.temp }}/ipa_out/*.ipa
+          retention-days: 30
