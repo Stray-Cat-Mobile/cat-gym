@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Exercise } from '../data/sakuraData';
+import type { Exercise } from '../types/api';
 import {
   calculateSessionProgressPercent,
   calculateTimerDashOffset,
@@ -9,12 +9,17 @@ import {
 import { MaterialIcon, ResilientImage } from './SakuraMedia';
 
 interface ActiveWorkoutScreenProps {
+  workoutTitle: string;
   exercises: Exercise[];
   initialExerciseIndex: number;
   mochiTipsEnabled: boolean;
   onExit: () => void;
   onReviewGuide: (exerciseId: string) => void;
-  onFinishWorkout: (completedExerciseIds: string[]) => void;
+  onFinishWorkout: (result: {
+    completedExerciseIds: string[];
+    elapsedMinutes: number;
+    workoutTitle: string;
+  }) => void;
 }
 
 function playGentleChime(): void {
@@ -39,6 +44,7 @@ function playGentleChime(): void {
 }
 
 export function ActiveWorkoutScreen({
+  workoutTitle,
   exercises,
   initialExerciseIndex,
   mochiTipsEnabled,
@@ -46,13 +52,14 @@ export function ActiveWorkoutScreen({
   onReviewGuide,
   onFinishWorkout,
 }: ActiveWorkoutScreenProps) {
-  const safeInitialIdx = Math.max(0, Math.min(initialExerciseIndex, exercises.length - 1));
+  const safeInitialIdx = Math.max(0, Math.min(initialExerciseIndex, Math.max(0, exercises.length - 1)));
   const [exerciseIndex, setExerciseIndex] = useState<number>(safeInitialIdx);
   const currentExercise = exercises[exerciseIndex] ?? exercises[0];
 
   const [currentSet, setCurrentSet] = useState<number>(1);
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(currentExercise.restSeconds);
-  const [totalDurationSeconds, setTotalDurationSeconds] = useState<number>(currentExercise.restSeconds);
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(currentExercise?.restSeconds ?? 30);
+  const [totalDurationSeconds, setTotalDurationSeconds] = useState<number>(currentExercise?.restSeconds ?? 30);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
@@ -62,12 +69,20 @@ export function ActiveWorkoutScreen({
   soundRef.current = soundEnabled;
 
   useEffect(() => {
+    const interval = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (!currentExercise) return;
     setCurrentSet(1);
     setRemainingSeconds(currentExercise.restSeconds);
     setTotalDurationSeconds(currentExercise.restSeconds);
     setIsRunning(false);
     setMochiFeedback(null);
-  }, [currentExercise.id, currentExercise.restSeconds]);
+  }, [currentExercise?.id, currentExercise?.restSeconds]);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -122,7 +137,11 @@ export function ActiveWorkoutScreen({
     if (exerciseIndex + 1 < exercises.length) {
       setExerciseIndex((prev) => prev + 1);
     } else {
-      onFinishWorkout(updatedCompleted);
+      onFinishWorkout({
+        completedExerciseIds: updatedCompleted,
+        elapsedMinutes: Math.max(1, Math.round(elapsedSeconds / 60)),
+        workoutTitle,
+      });
     }
   }, [
     currentSet,
@@ -131,6 +150,8 @@ export function ActiveWorkoutScreen({
     completedIds,
     exerciseIndex,
     exercises.length,
+    elapsedSeconds,
+    workoutTitle,
     onFinishWorkout,
   ]);
 
@@ -140,6 +161,22 @@ export function ActiveWorkoutScreen({
     totalDurationSeconds,
     TIMER_RING_CIRCUMFERENCE
   );
+
+  if (!currentExercise) {
+    return (
+      <div className="min-h-screen w-full bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex flex-col items-center justify-center p-page-margin gap-gutter-md text-center">
+        <p className="font-headline text-title-lg">Chưa có bài tập nào trong buổi này</p>
+        <button
+          type="button"
+          onClick={onExit}
+          className="min-h-[44px] rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-xl py-gutter-sm font-label text-label-md"
+        >
+          Quay lại
+        </button>
+      </div>
+    );
+  }
+
   const setNumbers = Array.from({ length: currentExercise.sets }, (_, i) => i + 1);
   const isFinalSetOfWorkout =
     currentSet >= currentExercise.sets && exerciseIndex + 1 >= exercises.length;
@@ -160,8 +197,8 @@ export function ActiveWorkoutScreen({
             </button>
 
             <div className="flex flex-col items-center gap-gutter-xs text-center min-w-0">
-              <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                Bài {exerciseIndex + 1} / {exercises.length}
+              <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums truncate">
+                Bài {exerciseIndex + 1} / {exercises.length} • {formatTimer(elapsedSeconds)}
               </span>
               <h1 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
                 {currentExercise.name}

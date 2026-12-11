@@ -1,27 +1,41 @@
 import React from 'react';
-import { Exercise, SAKURA_IMAGES, TODAY_WORKOUT_TITLE } from '../data/sakuraData';
-import { buildWeeklyRhythm, SakuraUserState } from '../utils/workoutLogic';
+import { SAKURA_IMAGES } from '../data/sakuraData';
+import type { Exercise, SakuraUserState } from '../types/api';
+import { buildWeeklyRhythm } from '../utils/workoutLogic';
 import { MaterialIcon, ResilientImage } from './SakuraMedia';
 
 interface HomeScreenProps {
   userState: SakuraUserState;
+  todayDateKey: string;
+  todayWorkoutTitle: string;
+  todayWorkoutSubtitle: string;
   todayExercises: Exercise[];
   onStartWorkout: () => void;
   onToggleExercise: (exerciseId: string) => void;
   onInspectExercise: (exerciseId: string) => void;
 }
 
+function getTimeGreeting(hour: number): string {
+  if (hour < 12) return 'Chào buổi sáng';
+  if (hour < 18) return 'Chào buổi chiều';
+  return 'Chào buổi tối';
+}
+
 export function HomeScreen({
   userState,
+  todayDateKey,
+  todayWorkoutTitle,
+  todayWorkoutSubtitle,
   todayExercises,
   onStartWorkout,
   onToggleExercise,
   onInspectExercise,
 }: HomeScreenProps) {
-  const weeklyRhythm = buildWeeklyRhythm(userState.completedDates);
+  const weeklyRhythm = buildWeeklyRhythm(userState.completedDates, todayDateKey);
   const completedCount = todayExercises.filter((ex) =>
     userState.completedTodayIds.includes(ex.id)
   ).length;
+  const greeting = getTimeGreeting(new Date().getHours());
 
   return (
     <div className="flex flex-col gap-section">
@@ -34,7 +48,7 @@ export function HomeScreen({
         >
           <div className="flex flex-col gap-gutter-xs">
             <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-              Chào buổi sáng, {userState.displayName}!
+              {greeting}, {userState.displayName}!
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
               Hôm nay trời dịu mát, mình tập nhẹ nhàng cùng mèo Mochi nhé.
@@ -124,12 +138,12 @@ export function HomeScreen({
           className="lg:col-span-7 flex flex-col gap-gutter-md"
           aria-label="Buổi tập hôm nay"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
               Buổi tập hôm nay
             </h2>
-            <span className="font-label text-label-md text-light-primary dark:text-dark-primary tabular-nums">
-              Ngày {Math.max(1, userState.streakDays)} • Tuần 1
+            <span className="font-label text-label-md text-light-primary dark:text-dark-primary tabular-nums whitespace-nowrap">
+              Buổi {userState.totalSessions + 1} • Chuỗi {userState.streakDays} ngày
             </span>
           </div>
 
@@ -145,10 +159,10 @@ export function HomeScreen({
                   </span>
                 </div>
                 <h3 className="font-headline text-title-lg lg:text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                  {TODAY_WORKOUT_TITLE}
+                  {todayWorkoutTitle}
                 </h3>
                 <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-                  Làm quen squat cơ bản và giãn cơ hông để chân khỏe hơn.
+                  {todayWorkoutSubtitle}
                 </p>
               </div>
 
@@ -181,8 +195,9 @@ export function HomeScreen({
             <footer className="flex items-center gap-gutter-sm pt-gutter-xs">
               <button
                 type="button"
+                disabled={todayExercises.length === 0}
                 onClick={onStartWorkout}
-                className="w-full min-h-[48px] inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-xl py-gutter-md transition-colors duration-state-change hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-95"
+                className="w-full min-h-[48px] inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-xl py-gutter-md transition-colors duration-state-change hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-95 disabled:opacity-50"
               >
                 <MaterialIcon name="play_arrow" filled />
                 <span className="font-label text-label-lg whitespace-nowrap">Bắt đầu buổi tập</span>

@@ -1,25 +1,24 @@
 import React, { useState } from 'react';
-import {
-  FREQUENCY_OPTIONS,
-  GOAL_OPTIONS,
-  GoalOption,
-  SAKURA_IMAGES,
-} from '../data/sakuraData';
+import { FREQUENCY_OPTIONS, GOAL_OPTIONS, SAKURA_IMAGES } from '../data/sakuraData';
+import type { GoalOption } from '../types/api';
 import { MaterialIcon, ResilientImage, SakuraBrandMark } from './SakuraMedia';
 
 interface OnboardingScreenProps {
+  initialName: string;
   initialGoal: GoalOption;
   initialFrequency: number;
-  onComplete: (goal: GoalOption, weeklyFrequency: number) => void;
+  onComplete: (displayName: string, goal: GoalOption, weeklyFrequency: number) => void;
   onSkip: () => void;
 }
 
 export function OnboardingScreen({
+  initialName,
   initialGoal,
   initialFrequency,
   onComplete,
   onSkip,
 }: OnboardingScreenProps) {
+  const [displayName, setDisplayName] = useState<string>(initialName);
   const [selectedGoal, setSelectedGoal] = useState<GoalOption>(initialGoal);
   const [selectedFrequency, setSelectedFrequency] = useState<number>(initialFrequency);
 
@@ -74,6 +73,25 @@ export function OnboardingScreen({
 
           {/* Selectors */}
           <div className="lg:col-span-7 flex flex-col gap-section">
+            {/* Display Name Input */}
+            <section className="flex flex-col gap-gutter-sm" aria-label="Tên của bạn">
+              <label
+                htmlFor="onboarding-display-name"
+                className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface"
+              >
+                Tên của bạn
+              </label>
+              <input
+                id="onboarding-display-name"
+                type="text"
+                value={displayName}
+                maxLength={80}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Nhập tên để Mochi gọi bạn nhé (vd: Linh)"
+                className="w-full min-h-[46px] rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-gutter-lg py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
+              />
+            </section>
+
             {/* Goal Selection */}
             <section className="flex flex-col gap-gutter-md" aria-label="Chọn mục tiêu">
               <h2 className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">
@@ -145,7 +163,7 @@ export function OnboardingScreen({
         <footer className="w-full pb-gutter-sm">
           <button
             type="button"
-            onClick={() => onComplete(selectedGoal, selectedFrequency)}
+            onClick={() => onComplete(displayName.trim() || 'Linh', selectedGoal, selectedFrequency)}
             className="w-full min-h-[50px] inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-xl py-gutter-md transition-colors duration-state-change hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-95"
           >
             <MaterialIcon name="spa" filled />

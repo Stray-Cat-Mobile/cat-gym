@@ -7,7 +7,7 @@ interface AppShellProps {
   activeTab: MainTab;
   unreadCount: number;
   showFloatingAi?: boolean;
-  isSynced?: boolean;
+  syncLabel?: string;
   onSelectTab: (tab: MainTab) => void;
   onOpenNotifications: () => void;
   onOpenAiCoach: () => void;
@@ -25,7 +25,7 @@ export function AppShell({
   activeTab,
   unreadCount,
   showFloatingAi = true,
-  isSynced = false,
+  syncLabel = 'Lưu trực tiếp trên iPhone',
   onSelectTab,
   onOpenNotifications,
   onOpenAiCoach,
@@ -103,7 +103,7 @@ export function AppShell({
           </button>
 
           <p className="text-center font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {isSynced ? 'Đã đồng bộ đám mây' : 'Chế độ lưu trên thiết bị'}
+            {syncLabel}
           </p>
         </div>
       </aside>

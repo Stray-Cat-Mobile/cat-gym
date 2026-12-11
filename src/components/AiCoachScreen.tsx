@@ -1,28 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ChatMessage,
-  QUICK_AI_PROMPTS,
-  SAKURA_IMAGES,
-} from '../data/sakuraData';
-import { SakuraUserState } from '../utils/workoutLogic';
+import { QUICK_AI_PROMPTS, SAKURA_IMAGES } from '../data/sakuraData';
+import type { AiMode, ChatMessage, SakuraUserState } from '../types/api';
 import { MaterialIcon, ResilientImage } from './SakuraMedia';
 
 interface AiCoachScreenProps {
   messages: ChatMessage[];
   userState: SakuraUserState;
   aiAvailable: boolean;
+  aiMode: AiMode;
   onBack: () => void;
   onOpenSettings: () => void;
-  onAppendMessages: (newMessages: ChatMessage[]) => void;
+  onSendMessage: (text: string) => Promise<void>;
+  onClearChat: () => Promise<void>;
 }
 
 export function AiCoachScreen({
   messages,
   userState,
   aiAvailable,
+  aiMode,
   onBack,
   onOpenSettings,
-  onAppendMessages,
+  onSendMessage,
+  onClearChat,
 }: AiCoachScreenProps) {
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -36,62 +36,20 @@ export function AiCoachScreen({
     const trimmed = rawText.trim();
     if (!trimmed || isSending) return;
 
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      text: trimmed,
-    };
-    onAppendMessages([userMsg]);
     setInputText('');
     setIsSending(true);
-
     try {
-      const response = await fetch('/api/mochi-chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: trimmed,
-          history: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
-          userContext: {
-            displayName: userState.displayName,
-            goal: userState.goal,
-            weeklyFrequency: userState.weeklyFrequency,
-            streakDays: userState.streakDays,
-          },
-        }),
-      });
+      await onSendMessage(trimmed);
+    } finally {
+      setIsSending(false);
+    }
+  }
 
-      const data = (await response.json()) as { reply?: string; error?: string };
-
-      if (!response.ok || !data.reply) {
-        onAppendMessages([
-          {
-            id: `mochi-err-${Date.now()}`,
-            role: 'mochi',
-            text:
-              data.error ||
-              'Mochi chưa kết nối được Gemini lúc này. Bạn thử gửi lại sau vài giây nhé!',
-            isError: true,
-          },
-        ]);
-      } else {
-        onAppendMessages([
-          {
-            id: `mochi-${Date.now()}`,
-            role: 'mochi',
-            text: data.reply,
-          },
-        ]);
-      }
-    } catch {
-      onAppendMessages([
-        {
-          id: `mochi-net-${Date.now()}`,
-          role: 'mochi',
-          text: 'Mạng đang hơi chập chờn nên Mochi chưa nhận được tin nhắn. Bạn thử lại nhé!',
-          isError: true,
-        },
-      ]);
+  async function handleClear() {
+    if (isSending) return;
+    setIsSending(true);
+    try {
+      await onClearChat();
     } finally {
       setIsSending(false);
     }
@@ -102,6 +60,11 @@ export function AiCoachScreen({
     void sendQuestion(inputText);
   }
 
+  const statusText =
+    aiMode === 'gemini'
+      ? 'Gemini AI • Đã kết nối'
+      : 'Mochi Coach • Trên thiết bị';
+
   return (
     <div className="min-h-screen w-full bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex flex-col">
       {/* Contextual Header */}
@@ -111,12 +74,12 @@ export function AiCoachScreen({
             type="button"
             onClick={onBack}
             aria-label="Quay lại"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant transition-colors duration-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant transition-colors duration-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container shrink-0"
           >
             <MaterialIcon name="arrow_back" />
           </button>
 
-          <div className="flex items-center gap-gutter-sm min-w-0">
+          <div className="flex items-center gap-gutter-sm min-w-0 flex-1">
             <ResilientImage
               src={SAKURA_IMAGES.mochiCoach}
               alt="Mèo Mochi trợ lý AI"
@@ -128,19 +91,30 @@ export function AiCoachScreen({
                 Trợ lý Mèo Mochi
               </h1>
               <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                {aiAvailable ? 'Gemini AI • Sẵn sàng' : 'Gemini AI • Chờ kết nối'}
+                {aiAvailable || aiMode === 'gemini' ? statusText : 'Mochi Coach • Trên thiết bị'}
               </span>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Cài đặt Mèo & Tôi"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-primary dark:text-dark-primary border border-light-outline-variant dark:border-dark-outline-variant transition-colors duration-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
-          >
-            <MaterialIcon name="tune" />
-          </button>
+          <div className="flex items-center gap-gutter-xs shrink-0">
+            <button
+              type="button"
+              disabled={isSending}
+              onClick={() => void handleClear()}
+              className="min-h-[38px] rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1 font-label text-label-sm hover:text-light-primary dark:hover:text-dark-primary transition-colors whitespace-nowrap disabled:opacity-50"
+            >
+              Xóa lịch sử
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="Cài đặt Mèo & Tôi"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-primary dark:text-dark-primary border border-light-outline-variant dark:border-dark-outline-variant transition-colors duration-state-change hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+            >
+              <MaterialIcon name="tune" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -155,7 +129,11 @@ export function AiCoachScreen({
             <MaterialIcon name="auto_awesome" filled className="text-body-lg" />
           </span>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Hỏi Mochi về tư thế, bài tập hoặc dinh dưỡng nhẹ.
+            Xin chào {userState.displayName}! Hỏi Mochi về tư thế, bài tập hoặc dinh dưỡng nhẹ cho mục tiêu{' '}
+            <strong className="font-semibold text-light-on-surface dark:text-dark-on-surface">
+              {userState.goal}
+            </strong>
+            .
           </p>
         </div>
 

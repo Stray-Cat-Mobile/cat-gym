@@ -1,29 +1,29 @@
 import React, { useState } from 'react';
-import {
-  MOOD_OPTIONS,
-  MoodOption,
-  SAKURA_IMAGES,
-  TODAY_WORKOUT_TITLE,
-} from '../data/sakuraData';
+import { MOOD_OPTIONS, SAKURA_IMAGES } from '../data/sakuraData';
+import type { MoodOption } from '../types/api';
 import { MaterialIcon, ResilientImage } from './SakuraMedia';
 
 interface WorkoutCompleteScreenProps {
   displayName: string;
+  workoutTitle: string;
   durationMinutes: number;
   completedCount: number;
   totalCount: number;
   newStreakDays: number;
   initialMood: MoodOption;
+  isSaving?: boolean;
   onReturnHome: (selectedMood: MoodOption) => void;
 }
 
 export function WorkoutCompleteScreen({
   displayName,
+  workoutTitle,
   durationMinutes,
   completedCount,
   totalCount,
   newStreakDays,
   initialMood,
+  isSaving = false,
   onReturnHome,
 }: WorkoutCompleteScreenProps) {
   const [selectedMood, setSelectedMood] = useState<MoodOption>(initialMood);
@@ -57,7 +57,7 @@ export function WorkoutCompleteScreen({
               Tuyệt vời quá, {displayName} ơi!
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-              Bạn đã hoàn thành trọn vẹn buổi tập {TODAY_WORKOUT_TITLE} cùng mèo Mochi.
+              Bạn đã hoàn thành trọn vẹn buổi tập {workoutTitle} cùng mèo Mochi.
             </p>
           </div>
 
@@ -123,11 +123,14 @@ export function WorkoutCompleteScreen({
         <footer className="w-full pb-gutter-sm">
           <button
             type="button"
+            disabled={isSaving}
             onClick={() => onReturnHome(selectedMood)}
-            className="w-full min-h-[50px] inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-xl py-gutter-md transition-colors duration-state-change hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-95"
+            className="w-full min-h-[50px] inline-flex items-center justify-center gap-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-xl py-gutter-md transition-colors duration-state-change hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-95 disabled:opacity-60"
           >
             <MaterialIcon name="home" filled />
-            <span className="font-label text-label-lg whitespace-nowrap">Quay về trang chủ</span>
+            <span className="font-label text-label-lg whitespace-nowrap">
+              {isSaving ? 'Đang lưu...' : 'Quay về trang chủ'}
+            </span>
           </button>
         </footer>
       </div>

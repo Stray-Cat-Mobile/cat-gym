@@ -1,5 +1,5 @@
-import React from 'react';
-import { Exercise } from '../data/sakuraData';
+import React, { useState } from 'react';
+import type { Exercise } from '../types/api';
 import { MaterialIcon, ResilientImage } from './SakuraMedia';
 
 interface ExerciseDetailScreenProps {
@@ -8,6 +8,7 @@ interface ExerciseDetailScreenProps {
   onBack: () => void;
   onToggleFavorite: (exerciseId: string) => void;
   onStartExercise: (exerciseId: string) => void;
+  onDeleteExercise?: (exerciseId: string) => Promise<void>;
 }
 
 export function ExerciseDetailScreen({
@@ -16,7 +17,24 @@ export function ExerciseDetailScreen({
   onBack,
   onToggleFavorite,
   onStartExercise,
+  onDeleteExercise,
 }: ExerciseDetailScreenProps) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function handleConfirmDelete() {
+    if (!onDeleteExercise || isDeleting) return;
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      await onDeleteExercise(exercise.id);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Không thể xóa bài tập lúc này.');
+      setIsDeleting(false);
+    }
+  }
+
   return (
     <div className="min-h-screen w-full bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface flex flex-col">
       {/* Contextual Detail Header */}
@@ -70,6 +88,11 @@ export function ExerciseDetailScreen({
                   <span className="inline-flex items-center rounded-full bg-light-tertiary dark:bg-dark-tertiary text-light-on-tertiary dark:text-dark-on-tertiary px-gutter-md py-gutter-xs font-label text-label-md">
                     {exercise.level}
                   </span>
+                  {exercise.isCustom && (
+                    <span className="inline-flex items-center rounded-full bg-sakura-mist dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-xs font-label text-label-md">
+                      Tự tạo
+                    </span>
+                  )}
                 </div>
 
                 <h1 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
@@ -195,8 +218,8 @@ export function ExerciseDetailScreen({
               </article>
             </section>
 
-            {/* Primary Action */}
-            <div>
+            {/* Primary & Custom Delete Actions */}
+            <div className="flex flex-col gap-gutter-sm">
               <button
                 type="button"
                 onClick={() => onStartExercise(exercise.id)}
@@ -205,6 +228,54 @@ export function ExerciseDetailScreen({
                 <MaterialIcon name="play_arrow" filled />
                 <span className="font-label text-label-lg whitespace-nowrap">Tập bài này ngay</span>
               </button>
+
+              {exercise.isCustom && onDeleteExercise && (
+                <div className="flex flex-col gap-gutter-xs">
+                  {deleteError && (
+                    <p
+                      role="alert"
+                      className="rounded-lg bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container px-gutter-md py-gutter-sm font-body text-body-md"
+                    >
+                      {deleteError}
+                    </p>
+                  )}
+
+                  {!confirmDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(true)}
+                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-gutter-xs rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-error dark:text-dark-error border border-light-outline-variant dark:border-dark-outline-variant px-gutter-lg py-gutter-sm font-label text-label-md transition-colors hover:bg-light-error-container dark:hover:bg-dark-error-container"
+                    >
+                      <MaterialIcon name="delete_outline" className="text-body-lg" />
+                      <span>Xóa bài tập tự tạo</span>
+                    </button>
+                  ) : (
+                    <div className="rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-3">
+                      <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                        Xóa bài tập này khỏi thư viện?
+                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => setConfirmDelete(false)}
+                          className="min-h-[36px] px-3 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md"
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => void handleConfirmDelete()}
+                          className="min-h-[36px] px-3 py-1 rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-md disabled:opacity-60"
+                        >
+                          {isDeleting ? 'Đang xóa...' : 'Xóa'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
