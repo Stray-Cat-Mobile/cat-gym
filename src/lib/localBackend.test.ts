@@ -1,0 +1,185 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  localBackend,
+  setLocalBackendStorage,
+  type StorageLike,
+} from './localBackend';
+import { api, getStorageMode } from './api';
+
+function createPersistentMockStorage(backing: Map<string, string> = new Map()): StorageLike {
+  return {
+    getItem(key: string) {
+      return backing.get(key) ?? null;
+    },
+    setItem(key: string, value: string) {
+      backing.set(key, value);
+    },
+    removeItem(key: string) {
+      backing.delete(key);
+    },
+  };
+}
+
+test('localBackend full workflow & persistence across simulated iOS app restarts', async () => {
+  const diskBacking = new Map<string, string>();
+  setLocalBackendStorage(createPersistentMockStorage(diskBacking));
+
+  try {
+    // 1. Fresh bootstrap creates guest user with 17 exercises and 0 stats
+    const boot1 = await localBackend.bootstrap('2026-12-11');
+    assert.equal(boot1.authUser.isGuest, true);
+    assert.equal(boot1.exercises.length, 17);
+    assert.equal(boot1.userState.streakDays, 0);
+    assert.equal(boot1.userState.totalSessions, 0);
+    assert.equal(boot1.userState.totalMinutes, 0);
+    assert.equal(boot1.aiMode, 'local-coach');
+    assert.equal(boot1.aiConfigured, true);
+    assert.ok(boot1.notifications.length >= 1);
+    assert.ok(boot1.chatMessages.length >= 1);
+
+    // 2. Onboarding & profile update
+    const profileRes = await localBackend.updateProfile({
+      displayName: 'Minh Anh',
+      goal: 'Tăng sức bền',
+      weeklyFrequency: 5,
+      sessionMinutes: 20,
+      themeMode: 'dark',
+      onboardingCompleted: true,
+    });
+    assert.equal(profileRes.userState.displayName, 'Minh Anh');
+    assert.equal(profileRes.userState.goal, 'Tăng sức bền');
+    assert.equal(profileRes.userState.themeMode, 'dark');
+    assert.equal(profileRes.userState.onboardingCompleted, true);
+
+    // 3. Create custom exercise & favorite it
+    const createdEx = await localBackend.createExercise({
+      name: 'Nâng gối chậm trên thảm',
+      group: 'core',
+      sets: 2,
+      repsLabel: '12 lần',
+      restSeconds: 30,
+      description: 'Nâng gối nhẹ nhàng để kích hoạt cơ bụng dưới.',
+      mochiTip: 'Giữ lưng áp nhẹ xuống thảm nhé!',
+    });
+    assert.equal(createdEx.exercise.isCustom, true);
+
+    const favRes = await localBackend.toggleFavorite(createdEx.exercise.id);
+    assert.deepEqual(favRes.favoriteExerciseIds, [createdEx.exercise.id]);
+
+    // 4. Toggle today exercise & record a workout session
+    const todayToggle = await localBackend.toggleTodayExercise('warmup-joints', '2026-12-11');
+    assert.deepEqual(todayToggle.completedTodayIds, ['warmup-joints']);
+
+    const sessRes = await localBackend.createSession({
+      workoutTitle: 'Toàn thân tăng sức bền',
+      durationMinutes: 22,
+      completedExercises: 5,
+      totalExercises: 5,
+      exerciseIds: ['warmup-joints', 'bodyweight-squat', 'wall-pushup', 'bird-dog', 'hamstring-stretch'],
+      mood: 'Vừa sức',
+      dateKey: '2026-12-11',
+    });
+    assert.equal(sessRes.userState.streakDays, 1);
+    assert.equal(sessRes.userState.totalSessions, 1);
+    assert.equal(sessRes.userState.totalMinutes, 22);
+    assert.ok(
+      sessRes.notifications.some((n) => n.title.includes('buổi tập đầu tiên'))
+    );
+
+    // 5. Chat with Mochi Coach
+    const chatRes = await localBackend.sendChatMessage('Gợi ý bài tập 10 phút nhẹ nhàng');
+    assert.equal(chatRes.aiMode, 'local-coach');
+    assert.ok(chatRes.reply.includes('Minh Anh'));
+    assert.ok(chatRes.reply.includes('Tăng sức bền'));
+
+    // 6. Upgrade guest to registered account preserving all data
+    const regRes = await localBackend.register('minhanh@example.com', 'sakura123', 'Minh Anh');
+    assert.equal(regRes.authUser.isGuest, false);
+    assert.equal(regRes.authUser.email, 'minhanh@example.com');
+    assert.equal(regRes.userState.totalSessions, 1);
+    assert.equal(regRes.sessions.length, 1);
+    assert.ok(regRes.exercises.some((e) => e.id === createdEx.exercise.id));
+
+    // 7. Simulate full iOS app restart (new Storage wrapper reading same persisted diskBacking)
+    setLocalBackendStorage(createPersistentMockStorage(diskBacking));
+    const rebooted = await localBackend.bootstrap('2026-12-11');
+    assert.equal(rebooted.authUser.email, 'minhanh@example.com');
+    assert.equal(rebooted.userState.displayName, 'Minh Anh');
+    assert.equal(rebooted.userState.themeMode, 'dark');
+    assert.equal(rebooted.userState.streakDays, 1);
+    assert.equal(rebooted.userState.totalMinutes, 22);
+    assert.deepEqual(rebooted.userState.favoriteExerciseIds, [createdEx.exercise.id]);
+    assert.equal(rebooted.sessions.length, 1);
+    assert.ok(rebooted.chatMessages.some((m) => m.text.includes('Gợi ý bài tập 10 phút')));
+
+    // 8. Logout switches to fresh guest; login restores registered account
+    await localBackend.logout();
+    const afterLogout = await localBackend.bootstrap('2026-12-11');
+    assert.equal(afterLogout.authUser.isGuest, true);
+    assert.equal(afterLogout.userState.totalSessions, 0);
+
+    const loggedIn = await localBackend.login('minhanh@example.com', 'sakura123');
+    assert.equal(loggedIn.authUser.isGuest, false);
+    assert.equal(loggedIn.userState.totalSessions, 1);
+    assert.equal(loggedIn.sessions.length, 1);
+
+    // 9. Notifications, clear chat, delete custom exercise & session, and reset journey
+    await localBackend.markAllNotificationsRead();
+    const afterReadAll = await localBackend.bootstrap('2026-12-11');
+    assert.equal(afterReadAll.userState.unreadNotificationIds.length, 0);
+
+    const clearedChat = await localBackend.clearChatMessages();
+    assert.equal(clearedChat.messages.length, 1);
+
+    await localBackend.deleteExercise(createdEx.exercise.id);
+    const delSess = await localBackend.deleteSession(sessRes.session.id);
+    assert.equal(delSess.userState.totalSessions, 0);
+    assert.equal(delSess.userState.totalMinutes, 0);
+
+    const resetRes = await localBackend.resetJourney();
+    assert.equal(resetRes.userState.onboardingCompleted, false);
+    assert.deepEqual(resetRes.sessions, []);
+  } finally {
+    setLocalBackendStorage(null);
+  }
+});
+
+test('api automatically uses localBackend inside sakuragym:// iOS runtime without calling fetch', async () => {
+  const diskBacking = new Map<string, string>();
+  const mockStorage = createPersistentMockStorage(diskBacking);
+  setLocalBackendStorage(mockStorage);
+
+  const originalWindow = (globalThis as Record<string, unknown>).window;
+  const originalFetch = globalThis.fetch;
+
+  let fetchCalled = false;
+  (globalThis as Record<string, unknown>).window = {
+    location: { protocol: 'sakuragym:' },
+    localStorage: mockStorage,
+  };
+  globalThis.fetch = (async () => {
+    fetchCalled = true;
+    throw new Error('fetch should not be called in standalone sakuragym:// mode');
+  }) as typeof fetch;
+
+  try {
+    const boot = await api.bootstrap('2026-12-11');
+    assert.equal(fetchCalled, false);
+    assert.equal(getStorageMode(), 'device');
+    assert.equal(boot.exercises.length, 17);
+
+    const chat = await api.sendChatMessage('Sửa tư thế Squat');
+    assert.equal(fetchCalled, false);
+    assert.equal(chat.aiMode, 'local-coach');
+    assert.ok(chat.reply.includes('Squat'));
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = originalWindow;
+    }
+    setLocalBackendStorage(null);
+  }
+});

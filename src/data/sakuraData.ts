@@ -1,40 +1,32 @@
-export type MuscleGroupKey = 'all' | 'lower' | 'upper' | 'core' | 'stretch';
-export type GoalOption = 'Giữ dáng nhẹ nhàng' | 'Tăng sức bền' | 'Thư giãn cơ thể';
-export type MoodOption = 'Nhẹ nhàng' | 'Vừa sức' | 'Hơi mệt';
+import type {
+  AiMode,
+  AppNotification,
+  AuthUserSummary,
+  ChatMessage,
+  Exercise,
+  ExerciseStep,
+  GoalOption,
+  MoodOption,
+  MuscleGroupKey,
+  SakuraUserState,
+  TargetMuscle,
+  WorkoutSession,
+} from '../types/api';
 
-export interface TargetMuscle {
-  name: string;
-  role: string;
-  isPrimary: boolean;
-}
-
-export interface ExerciseStep {
-  stepNumber: number;
-  title: string;
-  description: string;
-}
-
-export interface Exercise {
-  id: string;
-  name: string;
-  group: Exclude<MuscleGroupKey, 'all'>;
-  groupLabel: string;
-  level: string;
-  icon: string;
-  summaryLine: string;
-  todayMeta: string;
-  description: string;
-  sets: number;
-  repsLabel: string;
-  restSeconds: number;
-  heroImage: string;
-  muscleImage: string;
-  targetMuscles: TargetMuscle[];
-  steps: ExerciseStep[];
-  mochiTip: string;
-  inTodayWorkout?: boolean;
-  inLibrary?: boolean;
-}
+export type {
+  AiMode,
+  AppNotification,
+  AuthUserSummary,
+  ChatMessage,
+  Exercise,
+  ExerciseStep,
+  GoalOption,
+  MoodOption,
+  MuscleGroupKey,
+  SakuraUserState,
+  TargetMuscle,
+  WorkoutSession,
+};
 
 export interface MuscleGroupMeta {
   key: Exclude<MuscleGroupKey, 'all'>;
@@ -42,22 +34,6 @@ export interface MuscleGroupMeta {
   subtitle: string;
   icon: string;
   isTertiary?: boolean;
-}
-
-export interface AppNotification {
-  id: string;
-  title: string;
-  timeLabel: string;
-  body: string;
-  icon: string;
-  accent: 'blush' | 'tertiary' | 'mist';
-}
-
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'mochi';
-  text: string;
-  isError?: boolean;
 }
 
 export const SAKURA_IMAGES = {
@@ -87,29 +63,39 @@ export const MUSCLE_GROUPS: MuscleGroupMeta[] = [
   {
     key: 'lower',
     label: 'Mông & Đùi',
-    subtitle: '8 bài tập nhẹ',
+    subtitle: '4 bài tập nhẹ',
     icon: 'directions_walk',
   },
   {
     key: 'upper',
     label: 'Tay & Vai',
-    subtitle: '6 bài tạ nhỏ',
+    subtitle: '4 bài tạ nhỏ',
     icon: 'fitness_center',
   },
   {
     key: 'core',
     label: 'Bụng & Lưng',
-    subtitle: '6 bài giữ tư thế',
+    subtitle: '4 bài giữ tư thế',
     icon: 'accessibility_new',
   },
   {
     key: 'stretch',
     label: 'Giãn cơ',
-    subtitle: '5 bài thư giãn',
+    subtitle: '4 bài thư giãn',
     icon: 'spa',
     isTertiary: true,
   },
 ];
+
+export function getTodayDateKey(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export const TODAY_DATE_KEY = getTodayDateKey();
+export const TODAY_WORKOUT_TITLE = 'Thân dưới nhẹ nhàng';
 
 export const EXERCISES: Exercise[] = [
   {
@@ -158,6 +144,7 @@ export const EXERCISES: Exercise[] = [
     inTodayWorkout: true,
     inLibrary: false,
   },
+  // Lower (4)
   {
     id: 'bodyweight-squat',
     name: 'Squat không tạ',
@@ -251,6 +238,95 @@ export const EXERCISES: Exercise[] = [
     inLibrary: true,
   },
   {
+    id: 'reverse-lunge',
+    name: 'Chùng chân lùi nhẹ',
+    group: 'lower',
+    groupLabel: 'Mông & Đùi',
+    level: 'Người mới',
+    icon: 'directions_walk',
+    summaryLine: 'Mông & Đùi • 3 hiệp × 10 mỗi bên',
+    todayMeta: '3 hiệp × 10 mỗi bên • Nghỉ 45 giây',
+    description:
+      'Bước lùi một chân ra sau có kiểm soát giúp săn chắc đùi mông mà vẫn dịu nhẹ với khớp gối.',
+    sets: 3,
+    repsLabel: '10 mỗi bên',
+    restSeconds: 45,
+    heroImage: SAKURA_IMAGES.mochiSquat,
+    muscleImage: SAKURA_IMAGES.muscleSquat,
+    targetMuscles: [
+      { name: 'Cơ mông & Đùi trước', role: 'Tác động chính', isPrimary: true },
+      { name: 'Cơ giữ thăng bằng', role: 'Ổn định hông', isPrimary: false },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Đứng thẳng hai chân mở bằng hông',
+        description:
+          'Giữ lưng thẳng tự nhiên, hai tay chống nhẹ ngang hông hoặc chắp trước ngực.',
+      },
+      {
+        stepNumber: 2,
+        title: 'Bước chân phải lùi về sau',
+        description:
+          'Hít vào, bước một chân ra sau và hạ nhẹ hai gối xuống góc thoải mái, gối trước thẳng hàng cổ chân.',
+      },
+      {
+        stepNumber: 3,
+        title: 'Thu chân về và đổi bên',
+        description:
+          'Thở ra, dồn lực vào chân trước để bước về tư thế đứng ban đầu rồi đổi chân.',
+      },
+    ],
+    mochiTip:
+      'Nếu hơi mất thăng bằng, bạn có thể đặt nhẹ một tay lên thành ghế hoặc tường cho vững nhé!',
+    inTodayWorkout: false,
+    inLibrary: true,
+  },
+  {
+    id: 'calf-raise',
+    name: 'Nhón gót săn chắc bắp chân',
+    group: 'lower',
+    groupLabel: 'Mông & Đùi',
+    level: 'Người mới',
+    icon: 'height',
+    summaryLine: 'Mông & Đùi • 3 hiệp × 15 lần',
+    todayMeta: '3 hiệp × 15 lần • Nghỉ 30 giây',
+    description:
+      'Động tác nhón gót đơn giản giúp bắp chân thon gọn, tăng tuần hoàn và hỗ trợ cổ chân vững vàng.',
+    sets: 3,
+    repsLabel: '15 lần',
+    restSeconds: 30,
+    heroImage: SAKURA_IMAGES.mochiSquat,
+    muscleImage: SAKURA_IMAGES.muscleSquat,
+    targetMuscles: [
+      { name: 'Cơ bắp chân', role: 'Tác động chính', isPrimary: true },
+      { name: 'Cổ chân', role: 'Tăng độ ổn định', isPrimary: false },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Đứng thẳng vững vàng',
+        description: 'Hai bàn chân mở bằng hông, mũi chân hướng thẳng về phía trước.',
+      },
+      {
+        stepNumber: 2,
+        title: 'Nhón cao gót chân',
+        description:
+          'Thở ra, từ từ nhấc gót chân lên cao hết mức thoải mái và giữ 1 giây ở đỉnh.',
+      },
+      {
+        stepNumber: 3,
+        title: 'Hạ gót chậm rãi',
+        description: 'Hít vào và hạ gót chân xuống sàn nhẹ nhàng, không thả rơi tự do.',
+      },
+    ],
+    mochiTip:
+      'Chậm lại ở nhịp hạ xuống sẽ giúp bắp chân được kích hoạt êm mà hiệu quả hơn nhiều đó!',
+    inTodayWorkout: false,
+    inLibrary: true,
+  },
+  // Upper (4)
+  {
     id: 'light-shoulder-press',
     name: 'Đẩy vai tạ nhỏ',
     group: 'upper',
@@ -342,6 +418,92 @@ export const EXERCISES: Exercise[] = [
     inTodayWorkout: false,
     inLibrary: true,
   },
+  {
+    id: 'bicep-curl-light',
+    name: 'Cuốn tay trước nhẹ nhàng',
+    group: 'upper',
+    groupLabel: 'Tay & Vai',
+    level: 'Người mới',
+    icon: 'fitness_center',
+    summaryLine: 'Tay & Vai • 3 hiệp × 12 lần',
+    todayMeta: '3 hiệp × 12 lần • Nghỉ 40 giây',
+    description:
+      'Động tác gập khuỷu tay với tạ nhẹ hoặc chai nước giúp cánh tay săn chắc và linh hoạt.',
+    sets: 3,
+    repsLabel: '12 lần',
+    restSeconds: 40,
+    heroImage: SAKURA_IMAGES.mochiCoach,
+    muscleImage: SAKURA_IMAGES.muscleSquat,
+    targetMuscles: [
+      { name: 'Cơ tay trước', role: 'Tác động chính', isPrimary: true },
+      { name: 'Cẳng tay', role: 'Hỗ trợ cầm nắm', isPrimary: false },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Thả lỏng hai tay dọc thân',
+        description: 'Đứng thẳng, cầm tạ nhẹ hướng lòng bàn tay về phía trước, ép sát khuỷu tay.',
+      },
+      {
+        stepNumber: 2,
+        title: 'Gập tay lên ngang vai',
+        description: 'Thở ra, cuốn nhẹ cẳng tay lên phía vai mà không đung đưa lưng.',
+      },
+      {
+        stepNumber: 3,
+        title: 'Hạ tay có kiểm soát',
+        description: 'Hít vào và duỗi tay xuống chậm rãi về tư thế ban đầu.',
+      },
+    ],
+    mochiTip:
+      'Giữ khuỷu tay cố định bên sườn giúp lực đi đúng vào cơ tay mà không mỏi lưng dưới nhé!',
+    inTodayWorkout: false,
+    inLibrary: true,
+  },
+  {
+    id: 'tricep-kickback-light',
+    name: 'Duỗi tay sau thon gọn',
+    group: 'upper',
+    groupLabel: 'Tay & Vai',
+    level: 'Người mới',
+    icon: 'sports_gymnastics',
+    summaryLine: 'Tay & Vai • 3 hiệp × 12 lần',
+    todayMeta: '3 hiệp × 12 lần • Nghỉ 40 giây',
+    description:
+      'Tác động dịu nhẹ vào vùng mặt sau cánh tay, giúp phần bắp tay sau gọn gàng hơn mỗi ngày.',
+    sets: 3,
+    repsLabel: '12 lần',
+    restSeconds: 40,
+    heroImage: SAKURA_IMAGES.mochiCoach,
+    muscleImage: SAKURA_IMAGES.muscleSquat,
+    targetMuscles: [
+      { name: 'Cơ tay sau', role: 'Tác động chính', isPrimary: true },
+      { name: 'Lưng trên', role: 'Giữ tư thế thẳng', isPrimary: false },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Hơi gập người nhẹ từ hông',
+        description:
+          'Gối hơi chùng, lưng thẳng, nâng khuỷu tay lên ngang thân người tạo góc 90 độ.',
+      },
+      {
+        stepNumber: 2,
+        title: 'Duỗi cẳng tay ra sau',
+        description: 'Thở ra, duỗi thẳng cẳng tay về phía sau và siết nhẹ bắp tay sau 1 giây.',
+      },
+      {
+        stepNumber: 3,
+        title: 'Thu tay về góc vuông',
+        description: 'Hít vào, gập khuỷu tay trở lại chậm rãi rồi lặp lại.',
+      },
+    ],
+    mochiTip:
+      'Không cần dùng tạ nặng đâu, chỉ cần giữ nhịp chậm và duỗi hết biên độ là đã rất hiệu quả rồi!',
+    inTodayWorkout: false,
+    inLibrary: true,
+  },
+  // Core (4)
   {
     id: 'cat-cow',
     name: 'Tư thế Mèo – Bò',
@@ -435,6 +597,94 @@ export const EXERCISES: Exercise[] = [
     inLibrary: true,
   },
   {
+    id: 'bird-dog',
+    name: 'Chạm tay chân đối xứng (Bird-Dog)',
+    group: 'core',
+    groupLabel: 'Bụng & Lưng',
+    level: 'Người mới',
+    icon: 'accessibility_new',
+    summaryLine: 'Bụng & Lưng • 2 hiệp × 8 mỗi bên',
+    todayMeta: '2 hiệp × 8 mỗi bên • Nghỉ 35 giây',
+    description:
+      'Tăng cường cơ bụng sâu, cơ lưng dưới và cải thiện thăng bằng cột sống nhẹ nhàng trên thảm.',
+    sets: 2,
+    repsLabel: '8 mỗi bên',
+    restSeconds: 35,
+    heroImage: SAKURA_IMAGES.mochiCoach,
+    muscleImage: SAKURA_IMAGES.muscleSquat,
+    targetMuscles: [
+      { name: 'Cơ lõi sâu & Lưng dưới', role: 'Tác động chính', isPrimary: true },
+      { name: 'Vai & Mông', role: 'Giữ cân bằng', isPrimary: false },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Chuẩn bị tư thế cái bàn',
+        description: 'Chống hai tay dưới vai và hai gối dưới hông, giữ cổ thẳng hàng cột sống.',
+      },
+      {
+        stepNumber: 2,
+        title: 'Duỗi tay trái và chân phải',
+        description:
+          'Thở ra, vươn thẳng tay trái về trước đồng thời duỗi chân phải ra sau song song mặt sàn.',
+      },
+      {
+        stepNumber: 3,
+        title: 'Thu về êm ái và đổi bên',
+        description: 'Hít vào, thu tay chân về nhẹ nhàng không xoay lệch hông rồi đổi bên.',
+      },
+    ],
+    mochiTip:
+      'Đừng nâng chân quá cao làm võng lưng — chỉ cần vươn dài thẳng ngang hông là đẹp nhất!',
+    inTodayWorkout: false,
+    inLibrary: true,
+  },
+  {
+    id: 'dead-bug',
+    name: 'Giữ bụng thăng bằng (Dead-Bug)',
+    group: 'core',
+    groupLabel: 'Bụng & Lưng',
+    level: 'Người mới',
+    icon: 'self_improvement',
+    summaryLine: 'Bụng & Lưng • 2 hiệp × 8 mỗi bên',
+    todayMeta: '2 hiệp × 8 mỗi bên • Nghỉ 35 giây',
+    description:
+      'Bài tập nằm ngửa bảo vệ lưng dưới tuyệt đối, kích hoạt cơ bụng sâu an toàn cho người mới.',
+    sets: 2,
+    repsLabel: '8 mỗi bên',
+    restSeconds: 35,
+    heroImage: SAKURA_IMAGES.mochiSquat,
+    muscleImage: SAKURA_IMAGES.muscleSquat,
+    targetMuscles: [
+      { name: 'Cơ bụng sâu', role: 'Tác động chính', isPrimary: true },
+      { name: 'Lưng dưới', role: 'Áp sát thảm an toàn', isPrimary: false },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Nằm ngửa nâng tay và gối',
+        description:
+          'Áp nhẹ thắt lưng xuống thảm, đưa hai tay thẳng lên trần và gập gối góc 90 độ.',
+      },
+      {
+        stepNumber: 2,
+        title: 'Hạ tay và chân đối bên',
+        description:
+          'Thở ra, hạ chậm tay phải qua đầu và duỗi chân trái gần sát sàn mà lưng vẫn áp thảm.',
+      },
+      {
+        stepNumber: 3,
+        title: 'Đưa về giữa rồi đổi bên',
+        description: 'Hít vào thu về vị trí ban đầu và lặp lại với bên còn lại.',
+      },
+    ],
+    mochiTip:
+      'Nếu lưng dưới hơi nhấc khỏi thảm, bạn chỉ cần hạ chân cao hơn một chút là an toàn ngay!',
+    inTodayWorkout: false,
+    inLibrary: true,
+  },
+  // Stretch (4)
+  {
     id: 'hamstring-stretch',
     name: 'Giãn cơ đùi sau',
     group: 'stretch',
@@ -480,32 +730,203 @@ export const EXERCISES: Exercise[] = [
     inTodayWorkout: true,
     inLibrary: true,
   },
+  {
+    id: 'child-pose',
+    name: 'Tư thế Em bé thư giãn',
+    group: 'stretch',
+    groupLabel: 'Giãn cơ',
+    level: 'Người mới',
+    icon: 'spa',
+    summaryLine: 'Giãn cơ • 2 hiệp × 30 giây',
+    todayMeta: '2 hiệp × 30 giây • Thả lỏng lưng',
+    description:
+      'Tư thế nghỉ ngơi kinh điển giúp thả lỏng lưng dưới, vai gáy và làm dịu nhịp tim sau tập.',
+    sets: 2,
+    repsLabel: '30 giây',
+    restSeconds: 15,
+    heroImage: SAKURA_IMAGES.mochiCelebrate,
+    muscleImage: SAKURA_IMAGES.muscleSquat,
+    targetMuscles: [
+      { name: 'Lưng dưới & Hông', role: 'Thư giãn sâu', isPrimary: true },
+      { name: 'Vai & Cổ', role: 'Giải tỏa căng thẳng', isPrimary: false },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Quỳ gối mở nhẹ sang hai bên',
+        description: 'Ngồi trên gót chân, hai ngón chân cái chạm nhau tự nhiên.',
+      },
+      {
+        stepNumber: 2,
+        title: 'Vươn dài hai tay về trước',
+        description: 'Thở ra, hạ trán chạm nhẹ xuống thảm và duỗi dài cánh tay về phía trước.',
+      },
+      {
+        stepNumber: 3,
+        title: 'Hít thở sâu thả lỏng toàn thân',
+        description: 'Giữ 30 giây, cảm nhận lưng dưới và vai mềm ra theo từng nhịp thở.',
+      },
+    ],
+    mochiTip:
+      'Bạn có thể đặt thêm chiếc gối mỏng dưới trán hoặc giữa bắp chân nếu thấy căng gối nhé!',
+    inTodayWorkout: false,
+    inLibrary: true,
+  },
+  {
+    id: 'hip-opener',
+    name: 'Mở khớp hông cánh bướm',
+    group: 'stretch',
+    groupLabel: 'Giãn cơ',
+    level: 'Người mới',
+    icon: 'filter_vintage',
+    summaryLine: 'Giãn cơ • 2 hiệp × 30 giây',
+    todayMeta: '2 hiệp × 30 giây • Giải mỏi hông',
+    description:
+      'Giúp khớp hông và đùi trong bớt căng cứng, đặc biệt dễ chịu cho người ngồi làm việc nhiều.',
+    sets: 2,
+    repsLabel: '30 giây',
+    restSeconds: 15,
+    heroImage: SAKURA_IMAGES.mochiCelebrate,
+    muscleImage: SAKURA_IMAGES.muscleSquat,
+    targetMuscles: [
+      { name: 'Khớp hông & Đùi trong', role: 'Giãn dịu nhẹ', isPrimary: true },
+      { name: 'Lưng dưới', role: 'Giảm áp lực ngồi lâu', isPrimary: false },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Ngồi áp hai lòng bàn chân vào nhau',
+        description: 'Ngồi thẳng lưng trên thảm, gập hai gối mở sang hai bên như cánh bướm.',
+      },
+      {
+        stepNumber: 2,
+        title: 'Giữ cổ chân và thả lỏng vai',
+        description: 'Hai tay đặt nhẹ lên cổ chân, hạ thấp vai và giữ cột sống vươn dài.',
+      },
+      {
+        stepNumber: 3,
+        title: 'Thở đều và vươn nhẹ người',
+        description: 'Có thể hơi nghiêng nhẹ người về trước nếu thoải mái và giữ 30 giây.',
+      },
+    ],
+    mochiTip:
+      'Không cần ấn đầu gối chạm sàn đâu — để trọng lực tự nhiên thả lỏng khớp hông là đủ rồi!',
+    inTodayWorkout: false,
+    inLibrary: true,
+  },
+  {
+    id: 'shoulder-chest-stretch',
+    name: 'Mở vai & giãn ngực nhẹ',
+    group: 'stretch',
+    groupLabel: 'Giãn cơ',
+    level: 'Người mới',
+    icon: 'self_improvement',
+    summaryLine: 'Giãn cơ • 2 hiệp × 30 giây',
+    todayMeta: '2 hiệp × 30 giây • Thư giãn vai gáy',
+    description:
+      'Kéo giãn vùng ngực trước và vai giúp cải thiện dáng đứng và giảm mỏi cổ vai gáy.',
+    sets: 2,
+    repsLabel: '30 giây',
+    restSeconds: 15,
+    heroImage: SAKURA_IMAGES.mochiCoach,
+    muscleImage: SAKURA_IMAGES.muscleSquat,
+    targetMuscles: [
+      { name: 'Cơ ngực & Vai trước', role: 'Mở rộng dịu nhẹ', isPrimary: true },
+      { name: 'Cổ & Gáy', role: 'Giảm gù mỏi', isPrimary: false },
+    ],
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Đan nhẹ hai tay sau lưng',
+        description: 'Đứng hoặc ngồi thẳng lưng, đưa hai tay ra sau và nắm nhẹ lấy nhau.',
+      },
+      {
+        stepNumber: 2,
+        title: 'Mở rộng lồng ngực',
+        description: 'Hít vào, kéo nhẹ vai ra sau và xuống dưới để mở căng vùng ngực trước.',
+      },
+      {
+        stepNumber: 3,
+        title: 'Giữ và thở chậm',
+        description: 'Giữ tư thế trong 30 giây, thở ra nhẹ nhàng và thả lỏng cánh tay.',
+      },
+    ],
+    mochiTip:
+      'Mỗi khi ngồi máy tính lâu, làm động tác này 30 giây sẽ thấy vai nhẹ hẳn đi luôn đó!',
+    inTodayWorkout: false,
+    inLibrary: true,
+  },
 ];
+
+const PLAN_CONFIG: Record<
+  GoalOption,
+  { title: string; subtitle: string; exerciseIds: string[] }
+> = {
+  'Giữ dáng nhẹ nhàng': {
+    title: 'Thân dưới nhẹ nhàng',
+    subtitle: 'Vận động dịu êm giúp săn chắc mông đùi và giữ dáng cân đối mỗi ngày',
+    exerciseIds: ['warmup-joints', 'bodyweight-squat', 'glute-bridge', 'hamstring-stretch'],
+  },
+  'Tăng sức bền': {
+    title: 'Toàn thân tăng sức bền',
+    subtitle: 'Chuỗi bài phối hợp thân trên, thân dưới và cơ lõi để cơ thể dẻo dai hơn',
+    exerciseIds: [
+      'warmup-joints',
+      'bodyweight-squat',
+      'wall-pushup',
+      'bird-dog',
+      'hamstring-stretch',
+    ],
+  },
+  'Thư giãn cơ thể': {
+    title: 'Giãn cơ & Thả lỏng',
+    subtitle: 'Nhịp tập chậm rãi giải tỏa căng mỏi vai gáy, cột sống và khớp hông',
+    exerciseIds: ['warmup-joints', 'cat-cow', 'child-pose', 'hip-opener', 'hamstring-stretch'],
+  },
+};
+
+export function getTodayWorkoutPlan(
+  goal: GoalOption,
+  exercises: Exercise[]
+): { title: string; subtitle: string; exercises: Exercise[] } {
+  const config = PLAN_CONFIG[goal] ?? PLAN_CONFIG['Giữ dáng nhẹ nhàng'];
+  const byId = new Map(exercises.map((ex) => [ex.id, ex]));
+
+  const planned: Exercise[] = [];
+  for (const id of config.exerciseIds) {
+    const match = byId.get(id);
+    if (match) {
+      planned.push(match);
+    }
+  }
+
+  if (planned.length >= 2) {
+    return {
+      title: config.title,
+      subtitle: config.subtitle,
+      exercises: planned,
+    };
+  }
+
+  const flagged = exercises.filter((ex) => ex.inTodayWorkout);
+  const fallback = flagged.length > 0 ? flagged : exercises.slice(0, 4);
+  return {
+    title: config.title,
+    subtitle: config.subtitle,
+    exercises: fallback,
+  };
+}
 
 export const DEFAULT_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'notif-warmup',
-    title: 'Đến giờ khởi động rồi!',
-    timeLabel: '07:30',
-    body: 'Mèo Mochi đã chuẩn bị sẵn bài Thân dưới nhẹ nhàng 15 phút cho bạn hôm nay.',
+    title: 'Chào mừng đến với SakuraGym!',
+    timeLabel: 'Hôm nay',
+    body: 'Mèo Mochi đã chuẩn bị sẵn lộ trình nhẹ nhàng cho bạn. Hãy bắt đầu buổi tập đầu tiên bất cứ khi nào bạn sẵn sàng nhé!',
     icon: 'alarm',
     accent: 'blush',
-  },
-  {
-    id: 'notif-streak',
-    title: 'Chuỗi 4 ngày liên tiếp',
-    timeLabel: 'Hôm qua',
-    body: 'Bạn đang giữ nhịp tập rất đều. Chỉ còn 3 ngày nữa để mở khóa huy hiệu Cánh hoa bền bỉ!',
-    icon: 'local_fire_department',
-    accent: 'tertiary',
-  },
-  {
-    id: 'notif-stretch',
-    title: 'Gợi ý giãn cơ buổi tối',
-    timeLabel: '2 ngày trước',
-    body: 'Dành 5 phút giãn cơ đùi sau và hông trước khi ngủ giúp cơ bắp phục hồi êm ái hơn.',
-    icon: 'spa',
-    accent: 'mist',
+    isRead: false,
+    createdAt: new Date().toISOString(),
   },
 ];
 
@@ -528,19 +949,7 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
   {
     id: 'mochi-welcome',
     role: 'mochi',
-    text: 'Chào Linh! Mình là mèo Mochi. Hôm nay bạn cần mình hướng dẫn sửa tư thế hay gợi ý bài tập nhẹ nhàng nào không?',
-  },
-  {
-    id: 'sample-user-1',
-    role: 'user',
-    text: 'Squat không tạ bị mỏi đầu gối thì sửa sao ạ?',
-  },
-  {
-    id: 'sample-mochi-1',
-    role: 'mochi',
-    text: 'Bạn thử đẩy hông ra sau nhiều hơn một chút, giữ đầu gối mở theo hướng mũi chân và không cần hạ quá sâu nhé. Nếu vẫn mỏi, mình đổi sang bài Nâng hông cơ bản nha!',
+    text: 'Chào bạn! Mình là mèo Mochi. Hôm nay bạn cần mình hướng dẫn sửa tư thế hay gợi ý bài tập nhẹ nhàng nào không?',
+    createdAt: new Date().toISOString(),
   },
 ];
-
-export const TODAY_DATE_KEY = '2026-12-08';
-export const TODAY_WORKOUT_TITLE = 'Thân dưới nhẹ nhàng';

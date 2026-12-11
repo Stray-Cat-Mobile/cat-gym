@@ -1,31 +1,16 @@
 import {
-  Exercise,
   EXERCISES,
-  GoalOption,
+  getTodayDateKey,
+  getTodayWorkoutPlan,
+} from '../data/sakuraData';
+import type {
+  Exercise,
   MoodOption,
   MuscleGroupKey,
-  TODAY_DATE_KEY,
-} from '../data/sakuraData';
+  SakuraUserState,
+} from '../types/api';
 
-export interface SakuraUserState {
-  displayName: string;
-  goal: GoalOption;
-  weeklyFrequency: number;
-  sessionMinutes: number;
-  reminderEnabled: boolean;
-  reminderTime: string;
-  mochiTipsEnabled: boolean;
-  themeMode: 'light' | 'dark';
-  onboardingCompleted: boolean;
-  streakDays: number;
-  totalMinutes: number;
-  totalSessions: number;
-  favoriteExerciseIds: string[];
-  completedTodayIds: string[];
-  completedDates: string[];
-  unreadNotificationIds: string[];
-  lastWorkoutMood: MoodOption;
-}
+export type { SakuraUserState };
 
 export interface CalendarCell {
   dayNumber: number | null;
@@ -44,6 +29,31 @@ export interface WeeklyRhythmDay {
 
 export const TIMER_RING_CIRCUMFERENCE = 326.73;
 
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseDateKeyToUtc(dateKey: string): Date {
+  if (!DATE_REGEX.test(dateKey)) {
+    const fallback = getTodayDateKey();
+    const [fy, fm, fd] = fallback.split('-').map(Number);
+    return new Date(Date.UTC(fy, fm - 1, fd));
+  }
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+function formatUtcDateKey(date: Date): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function shiftDateKey(dateKey: string, deltaDays: number): string {
+  const dt = parseDateKeyToUtc(dateKey);
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return formatUtcDateKey(dt);
+}
+
 export function getInitialUserState(): SakuraUserState {
   return {
     displayName: 'Linh',
@@ -55,15 +65,38 @@ export function getInitialUserState(): SakuraUserState {
     mochiTipsEnabled: true,
     themeMode: 'light',
     onboardingCompleted: false,
-    streakDays: 4,
-    totalMinutes: 65,
-    totalSessions: 5,
+    streakDays: 0,
+    totalMinutes: 0,
+    totalSessions: 0,
     favoriteExerciseIds: [],
-    completedTodayIds: ['warmup-joints'],
-    completedDates: ['2026-12-02', '2026-12-05', '2026-12-06', '2026-12-07'],
-    unreadNotificationIds: ['notif-warmup'],
+    completedTodayIds: [],
+    completedDates: [],
+    unreadNotificationIds: [],
     lastWorkoutMood: 'Vừa sức',
   };
+}
+
+export function computeStreakDays(
+  completedDates: string[],
+  todayDateKey: string = getTodayDateKey()
+): number {
+  const validDates = new Set(completedDates.filter((d) => DATE_REGEX.test(d)));
+  if (validDates.size === 0) return 0;
+
+  let cursor = validDates.has(todayDateKey)
+    ? todayDateKey
+    : shiftDateKey(todayDateKey, -1);
+
+  if (!validDates.has(cursor)) {
+    return 0;
+  }
+
+  let streak = 0;
+  while (validDates.has(cursor)) {
+    streak += 1;
+    cursor = shiftDateKey(cursor, -1);
+  }
+  return streak;
 }
 
 export function formatTimer(totalSeconds: number): string {
@@ -127,18 +160,19 @@ export function recordCompletedWorkout(
     todayExerciseIds?: string[];
   }
 ): SakuraUserState {
-  const dateKey = options.dateKey ?? TODAY_DATE_KEY;
+  const dateKey = options.dateKey ?? getTodayDateKey();
   const alreadyCompletedToday = state.completedDates.includes(dateKey);
   const nextCompletedDates = alreadyCompletedToday
     ? state.completedDates
     : [...state.completedDates, dateKey].slice(-60);
 
-  const nextStreak = alreadyCompletedToday ? state.streakDays : state.streakDays + 1;
+  const nextStreak = computeStreakDays(nextCompletedDates, dateKey);
   const nextTotalMinutes = state.totalMinutes + Math.max(1, Math.round(options.durationMinutes));
   const nextTotalSessions = state.totalSessions + 1;
 
   const todayIds =
-    options.todayExerciseIds ?? getTodayWorkoutExercises().map((exercise) => exercise.id);
+    options.todayExerciseIds ??
+    getTodayWorkoutPlan(state.goal, EXERCISES).exercises.map((exercise) => exercise.id);
 
   return {
     ...state,
@@ -155,7 +189,7 @@ export function buildMonthCalendar(
   year: number,
   monthIndexZeroBased: number,
   completedDates: string[],
-  todayDateKey: string = TODAY_DATE_KEY,
+  todayDateKey: string = getTodayDateKey(),
   maxDayDisplay: number = 31
 ): CalendarCell[] {
   const firstDayJs = new Date(Date.UTC(year, monthIndexZeroBased, 1)).getUTCDay();
@@ -184,42 +218,47 @@ export function buildMonthCalendar(
   return cells;
 }
 
-export function buildWeeklyRhythm(completedDates: string[]): WeeklyRhythmDay[] {
-  // Week aligned with Dec 2026: T2=5, T3=6, T4=7, T5=8 (today), T6=9, T7=10, CN=11 (rest)
-  const weekTemplate: Array<{ label: string; dateKey: string; dayNumberLabel: string; isToday?: boolean; isRest?: boolean }> = [
-    { label: 'T2', dateKey: '2026-12-05', dayNumberLabel: '2' },
-    { label: 'T3', dateKey: '2026-12-06', dayNumberLabel: '3' },
-    { label: 'T4', dateKey: '2026-12-07', dayNumberLabel: '4' },
-    { label: 'T5', dateKey: '2026-12-08', dayNumberLabel: '5', isToday: true },
-    { label: 'T6', dateKey: '2026-12-09', dayNumberLabel: '6' },
-    { label: 'T7', dateKey: '2026-12-10', dayNumberLabel: '7' },
-    { label: 'CN', dateKey: '2026-12-11', dayNumberLabel: 'CN', isRest: true },
-  ];
+const WEEK_DAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const;
 
-  return weekTemplate.map((item, idx) => {
-    const done = completedDates.includes(item.dateKey);
+export function buildWeeklyRhythm(
+  completedDates: string[],
+  todayDateKey: string = getTodayDateKey()
+): WeeklyRhythmDay[] {
+  const todayUtc = parseDateKeyToUtc(todayDateKey);
+  const normalizedTodayKey = formatUtcDateKey(todayUtc);
+  // Convert Sun=0..Sat=6 to Mon=0..Sun=6
+  const offsetFromMonday = (todayUtc.getUTCDay() + 6) % 7;
+  const mondayKey = shiftDateKey(normalizedTodayKey, -offsetFromMonday);
+
+  return WEEK_DAY_LABELS.map((label, idx) => {
+    const dateKey = shiftDateKey(mondayKey, idx);
+    const dayNumber = Number(dateKey.slice(8, 10));
+    const isToday = dateKey === normalizedTodayKey;
+    const isRest = idx === 6;
+    const done = completedDates.includes(dateKey);
+
     let status: WeeklyRhythmDay['status'] = 'upcoming';
     if (done) {
       status = 'completed';
-    } else if (item.isToday) {
+    } else if (isToday) {
       status = 'today';
-    } else if (item.isRest) {
+    } else if (isRest) {
       status = 'rest';
     }
+
     return {
-      label: item.label,
+      label,
       dayIndex: idx,
-      dateKey: item.dateKey,
+      dateKey,
       status,
-      dayNumberLabel: item.dayNumberLabel,
+      dayNumberLabel: String(dayNumber),
     };
   });
 }
 
-// Defensive payload validators matching firebase-blueprint.json & firestore.rules verbatim
+// Defensive payload validators
 const ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 const TIME_REGEX = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_GOALS = new Set<string>([
   'Giữ dáng nhẹ nhàng',
   'Tăng sức bền',
@@ -300,7 +339,11 @@ export function validateUserProfilePayload(
   ) {
     return { valid: false, reason: 'Invalid sessionMinutes' };
   }
-  if (typeof payload.reminderEnabled !== 'boolean' || typeof payload.mochiTipsEnabled !== 'boolean' || typeof payload.onboardingCompleted !== 'boolean') {
+  if (
+    typeof payload.reminderEnabled !== 'boolean' ||
+    typeof payload.mochiTipsEnabled !== 'boolean' ||
+    typeof payload.onboardingCompleted !== 'boolean'
+  ) {
     return { valid: false, reason: 'Invalid boolean flag' };
   }
   if (typeof payload.reminderTime !== 'string' || !TIME_REGEX.test(payload.reminderTime)) {
