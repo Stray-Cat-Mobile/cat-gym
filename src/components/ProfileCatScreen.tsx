@@ -20,8 +20,6 @@ interface ProfileCatScreenProps {
   aiAvailable: boolean;
   aiMode: AiMode;
   storageMode?: 'server' | 'device';
-  serverUrl?: string;
-  onChangeServerUrl?: (url: string) => Promise<string | null>;
   onUpdateProfile: (patch: UpdateProfilePayload) => void;
   onOpenAiCoach: () => void;
   onResetJourney: () => void;
@@ -37,8 +35,6 @@ export function ProfileCatScreen({
   aiAvailable,
   aiMode,
   storageMode = 'device',
-  serverUrl = '',
-  onChangeServerUrl,
   onUpdateProfile,
   onOpenAiCoach,
   onResetJourney,
@@ -52,11 +48,6 @@ export function ProfileCatScreen({
   const [registerName, setRegisterName] = useState(userState.displayName);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const [showServerConfig, setShowServerConfig] = useState(false);
-  const [serverUrlDraft, setServerUrlDraft] = useState(serverUrl);
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [serverBusy, setServerBusy] = useState(false);
-
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(userState.displayName);
   const [showDurationPicker, setShowDurationPicker] = useState(false);
@@ -65,10 +56,6 @@ export function ProfileCatScreen({
   useEffect(() => {
     setNameDraft(userState.displayName);
   }, [userState.displayName]);
-
-  useEffect(() => {
-    setServerUrlDraft(serverUrl);
-  }, [serverUrl]);
 
   const isSignedInAccount = Boolean(authUser && !authUser.isGuest);
   const isServerMode = storageMode === 'server';
@@ -106,28 +93,6 @@ export function ProfileCatScreen({
     if (!trimmed) return;
     onUpdateProfile({ displayName: trimmed });
     setEditingName(false);
-  }
-
-  async function handleSaveServerUrl(nextUrl: string) {
-    if (!onChangeServerUrl || serverBusy) return;
-    const trimmed = nextUrl.trim();
-    if (trimmed && !/^https?:\/\/.+/i.test(trimmed)) {
-      setServerError('Địa chỉ máy chủ cần bắt đầu bằng http:// hoặc https://');
-      return;
-    }
-
-    setServerError(null);
-    setServerBusy(true);
-    try {
-      const err = await onChangeServerUrl(trimmed);
-      if (err) {
-        setServerError(err);
-      } else {
-        setShowServerConfig(false);
-      }
-    } finally {
-      setServerBusy(false);
-    }
   }
 
   return (
@@ -210,7 +175,7 @@ export function ProfileCatScreen({
                 }`}
               >
                 <MaterialIcon name={isServerMode ? 'cloud_done' : 'smartphone'} className="text-body-md" />
-                {isServerMode ? 'Đã đồng bộ máy chủ' : 'Lưu trực tiếp trên iPhone'}
+                {isServerMode ? 'Máy chủ SakuraGym (Tự động kết nối)' : 'Lưu trực tiếp trên thiết bị'}
               </span>
               {isSignedInAccount && authUser?.email && (
                 <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -237,11 +202,11 @@ export function ProfileCatScreen({
                 <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {isSignedInAccount
                     ? isServerMode
-                      ? 'Dữ liệu tập luyện của bạn đang được đồng bộ an toàn với máy chủ.'
-                      : 'Tài khoản và lịch sử tập của bạn đang được lưu trực tiếp trên iPhone.'
+                      ? 'Dữ liệu tập luyện của bạn đang được đồng bộ tự động và an toàn với máy chủ SakuraGym.'
+                      : 'Tài khoản và lịch sử tập của bạn đang được lưu trực tiếp trên thiết bị.'
                     : isServerMode
-                      ? 'Đăng ký để lưu tiến độ lâu dài trên máy chủ — toàn bộ lịch sử tập hiện tại sẽ được giữ nguyên tự động!'
-                      : 'Dữ liệu đang lưu trực tiếp trên iPhone. Đăng ký tài khoản để bảo vệ hồ sơ riêng — toàn bộ tiến độ hiện tại được giữ nguyên tự động!'}
+                      ? 'Đăng ký để lưu tiến độ lâu dài trên máy chủ SakuraGym — toàn bộ lịch sử tập hiện tại sẽ được giữ nguyên tự động!'
+                      : 'Dữ liệu đang lưu trực tiếp trên thiết bị. Đăng ký tài khoản để bảo vệ hồ sơ riêng — toàn bộ tiến độ hiện tại được giữ nguyên tự động!'}
                 </p>
               </div>
             </div>
@@ -254,7 +219,7 @@ export function ProfileCatScreen({
                   {authUser.email}
                 </span>
                 <span className="font-body text-label-sm text-light-tertiary dark:text-dark-tertiary">
-                  {isServerMode ? 'Đã đồng bộ máy chủ' : 'Lưu trực tiếp trên iPhone'}
+                  {isServerMode ? 'Máy chủ SakuraGym (Tự động kết nối)' : 'Lưu trực tiếp trên thiết bị'}
                 </span>
               </div>
 
@@ -379,91 +344,48 @@ export function ProfileCatScreen({
             </div>
           )}
 
-          {/* Optional Custom Server Connection Row */}
-          {onChangeServerUrl && (
-            <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm">
-              <button
-                type="button"
-                aria-expanded={showServerConfig}
-                onClick={() => {
-                  setServerError(null);
-                  setShowServerConfig((prev) => !prev);
-                }}
-                className="w-full flex items-center justify-between gap-gutter-md text-left py-1"
+          {/* Read-only Automatic Cloud Sync & AI Connection Status */}
+          <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+            <div className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md flex items-center gap-gutter-sm">
+              <span
+                className={`inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0 ${
+                  isServerMode
+                    ? 'bg-light-tertiary/15 dark:bg-dark-tertiary/15 text-light-tertiary dark:text-dark-tertiary'
+                    : 'bg-sakura-mist dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary'
+                }`}
               >
-                <div className="flex items-center gap-gutter-sm min-w-0">
-                  <MaterialIcon name="dns" className="text-light-primary dark:text-dark-primary shrink-0" />
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                      Kết nối máy chủ riêng (Tùy chọn)
-                    </span>
-                    <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                      {serverUrl ? serverUrl : 'Đang lưu trực tiếp trên thiết bị'}
-                    </span>
-                  </div>
-                </div>
-                <MaterialIcon
-                  name={showServerConfig ? 'expand_less' : 'chevron_right'}
-                  className="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
-                />
-              </button>
-
-              {showServerConfig && (
-                <div className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md flex flex-col gap-gutter-sm">
-                  <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Nhập địa chỉ máy chủ SakuraGym (ví dụ: https://... hoặc http://192.168.1.10:3000) để đồng bộ SQLite từ xa, hoặc để trống để chạy độc lập trên iPhone.
-                  </p>
-
-                  {serverError && (
-                    <p
-                      role="alert"
-                      className="rounded-lg bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container px-gutter-md py-gutter-xs font-body text-body-md"
-                    >
-                      {serverError}
-                    </p>
-                  )}
-
-                  <div className="flex flex-col sm:flex-row gap-gutter-sm">
-                    <label htmlFor="custom-server-url" className="sr-only">
-                      Địa chỉ máy chủ SakuraGym
-                    </label>
-                    <input
-                      id="custom-server-url"
-                      type="url"
-                      value={serverUrlDraft}
-                      onChange={(e) => setServerUrlDraft(e.target.value)}
-                      placeholder="http://192.168.1.10:3000"
-                      disabled={serverBusy}
-                      className="flex-1 min-h-[42px] rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
-                    />
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        disabled={serverBusy}
-                        onClick={() => void handleSaveServerUrl(serverUrlDraft)}
-                        className="min-h-[42px] rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-lg py-gutter-xs font-label text-label-md hover:bg-light-primary-container dark:hover:bg-dark-primary-container disabled:opacity-60 whitespace-nowrap"
-                      >
-                        {serverBusy ? 'Đang kết nối...' : 'Lưu máy chủ'}
-                      </button>
-                      {(serverUrl || serverUrlDraft) && (
-                        <button
-                          type="button"
-                          disabled={serverBusy}
-                          onClick={() => {
-                            setServerUrlDraft('');
-                            void handleSaveServerUrl('');
-                          }}
-                          className="min-h-[42px] rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-xs font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-low disabled:opacity-60 whitespace-nowrap"
-                        >
-                          Dùng trên iPhone
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
+                <MaterialIcon name={isServerMode ? 'cloud_done' : 'smartphone'} />
+              </span>
+              <div className="flex flex-col min-w-0">
+                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Trạng thái đồng bộ
+                </span>
+                <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                  {isServerMode ? 'Máy chủ SakuraGym (Tự động kết nối)' : 'Lưu trực tiếp trên thiết bị'}
+                </span>
+              </div>
             </div>
-          )}
+
+            <div className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md flex items-center gap-gutter-sm">
+              <span
+                className={`inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0 ${
+                  aiAvailable || aiMode === 'gemini'
+                    ? 'bg-light-tertiary/15 dark:bg-dark-tertiary/15 text-light-tertiary dark:text-dark-tertiary'
+                    : 'bg-sakura-mist dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary'
+                }`}
+              >
+                <MaterialIcon name="auto_awesome" filled />
+              </span>
+              <div className="flex flex-col min-w-0">
+                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Trợ lý AI Mochi
+                </span>
+                <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                  {aiMode === 'gemini' ? 'Gemini AI • Đã kết nối' : 'Mochi Coach • Trên thiết bị'}
+                </span>
+              </div>
+            </div>
+          </div>
         </article>
       </section>
 

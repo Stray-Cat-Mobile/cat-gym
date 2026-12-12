@@ -170,7 +170,7 @@ const SAKURA_IMAGES = {
   mochiCelebrate: '/src/assets/images/mochi_celebrate_1796808171633.jpg',
 } as const;
 
-interface BuiltInExerciseSeed {
+export interface BuiltInExerciseSeed {
   id: string;
   name: string;
   group: MuscleGroup;
@@ -192,7 +192,7 @@ interface BuiltInExerciseSeed {
   inLibrary: boolean;
 }
 
-const BUILTIN_EXERCISES: BuiltInExerciseSeed[] = [
+export const BUILTIN_EXERCISES: BuiltInExerciseSeed[] = [
   {
     id: 'warmup-joints',
     name: 'Khởi động xoay khớp',

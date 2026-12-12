@@ -8,10 +8,7 @@ import {
 } from './data/sakuraData';
 import {
   api,
-  getServerBaseUrl,
   getStorageMode,
-  setServerBaseUrl,
-  verifyServerHealth,
   type StorageMode,
 } from './lib/api';
 import type {
@@ -86,7 +83,6 @@ function getDeviceSyncLabel(): string {
 function SakuraGymApp() {
   const [isBootstrapping, setIsBootstrapping] = useState<boolean>(true);
   const [storageMode, setStorageMode] = useState<StorageMode>(() => getStorageMode());
-  const [serverUrl, setServerUrlState] = useState<string>(() => getServerBaseUrl());
   const [todayDateKey, setTodayDateKey] = useState<string>(() => getTodayDateKey());
 
   const [userState, setUserState] = useState<SakuraUserState>(() => getInitialUserState());
@@ -429,7 +425,7 @@ function SakuraGymApp() {
     [showToast]
   );
 
-  // Profile, preferences, server config & auth handlers
+  // Profile, preferences & auth handlers
   const handleUpdateProfile = useCallback(
     (patch: UpdateProfilePayload) => {
       setUserState((prev) => ({
@@ -528,37 +524,6 @@ function SakuraGymApp() {
       setAuthBusy(false);
     }
   }, [applyBootstrap, showToast, todayDateKey]);
-
-  const handleChangeServerUrl = useCallback(
-    async (nextUrl: string): Promise<string | null> => {
-      const trimmed = nextUrl.trim().replace(/\/+$/, '');
-      if (!trimmed) {
-        setServerBaseUrl('');
-        setServerUrlState('');
-        const boot = await api.bootstrap(todayDateKey);
-        applyBootstrap(boot, todayDateKey);
-        setRoute('profile');
-        showToast('Đã chuyển sang chế độ lưu trực tiếp trên thiết bị.');
-        return null;
-      }
-
-      try {
-        await verifyServerHealth(trimmed);
-        setServerBaseUrl(trimmed);
-        setServerUrlState(trimmed);
-        const boot = await api.bootstrap(todayDateKey);
-        applyBootstrap(boot, todayDateKey);
-        setRoute('profile');
-        showToast('Đã kết nối máy chủ thành công!');
-        return null;
-      } catch (err) {
-        return err instanceof Error
-          ? err.message
-          : 'Không thể kết nối tới máy chủ này. Vui lòng kiểm tra lại.';
-      }
-    },
-    [applyBootstrap, showToast, todayDateKey]
-  );
 
   // Notifications handlers
   const handleMarkAllRead = useCallback(() => {
@@ -830,8 +795,6 @@ function SakuraGymApp() {
             aiAvailable={aiAvailable}
             aiMode={aiMode}
             storageMode={storageMode}
-            serverUrl={serverUrl}
-            onChangeServerUrl={handleChangeServerUrl}
             onUpdateProfile={handleUpdateProfile}
             onOpenAiCoach={handleOpenAiCoach}
             onResetJourney={handleResetJourney}

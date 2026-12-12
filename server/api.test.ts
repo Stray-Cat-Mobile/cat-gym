@@ -4,7 +4,9 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after, describe } from 'node:test';
-import { createApp, type SakuraAppInstance } from '../server.ts';
+import { createApp, createAppAsync, type SakuraAppInstance } from '../server.ts';
+import { getConfiguredGeminiBaseUrl, getConfiguredGeminiKey, getAiMode, isGeminiConfigured } from './mochiService.ts';
+import { getConfiguredMongoUri } from './mongoStore.ts';
 
 interface RunningServer {
   baseUrl: string;
@@ -585,5 +587,195 @@ describe('SakuraGym Express + SQLite REST API', () => {
     } finally {
       await srv.close();
     }
+  });
+});
+
+function withEnv<T>(
+  overrides: Record<string, string | undefined>,
+  fn: () => Promise<T> | T
+): Promise<T> {
+  const previous = new Map<string, string | undefined>();
+  for (const [key, value] of Object.entries(overrides)) {
+    previous.set(key, process.env[key]);
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
+  return Promise.resolve()
+    .then(fn)
+    .finally(() => {
+      for (const [key, prevValue] of previous.entries()) {
+        if (prevValue === undefined) {
+          delete process.env[key];
+        } else {
+          process.env[key] = prevValue;
+        }
+      }
+    });
+}
+
+describe('Environment configuration, async fallback, and CORS', () => {
+  test('getConfiguredMongoUri rejects empty/placeholder values and accepts valid mongodb URIs', async () => {
+    await withEnv({ MONGODB_URI: undefined, MONGO_URL: undefined }, () => {
+      assert.equal(getConfiguredMongoUri(), null);
+    });
+
+    const invalidCandidates = [
+      '',
+      '   ',
+      'https://cluster.mongodb.net/sakuragym',
+      'mongodb://',
+      'mongodb+srv://user:pass@cluster.mongodb.net/sakuragym',
+      'mongodb+srv://<user>:<password>@<cluster>/sakuragym',
+      'mongodb://placeholder:27017/sakuragym',
+      'mongodb://localhost:27017/...',
+    ];
+
+    for (const candidate of invalidCandidates) {
+      await withEnv({ MONGODB_URI: candidate, MONGO_URL: undefined }, () => {
+        assert.equal(getConfiguredMongoUri(), null, `Expected rejection for ${candidate}`);
+      });
+    }
+
+    await withEnv(
+      { MONGODB_URI: '  mongodb://127.0.0.1:27017/sakuragym  ', MONGO_URL: undefined },
+      () => {
+        assert.equal(getConfiguredMongoUri(), 'mongodb://127.0.0.1:27017/sakuragym');
+      }
+    );
+
+    await withEnv(
+      {
+        MONGODB_URI: '',
+        MONGO_URL: 'mongodb+srv://sakuraapp:SecretPass123@cluster0.xyz99.mongodb.net/sakuragym',
+      },
+      () => {
+        assert.equal(
+          getConfiguredMongoUri(),
+          'mongodb+srv://sakuraapp:SecretPass123@cluster0.xyz99.mongodb.net/sakuragym'
+        );
+      }
+    );
+  });
+
+  test('getConfiguredGeminiKey and getConfiguredGeminiBaseUrl validate/reject placeholders and accept valid values', async () => {
+    const invalidKeys = ['', '   ', 'short', 'MY_GEMINI_API_KEY', 'YOUR_API_KEY', 'placeholder', '<GEMINI_API_KEY>'];
+    for (const key of invalidKeys) {
+      await withEnv({ GEMINI_API_KEY: key }, () => {
+        assert.equal(getConfiguredGeminiKey(), null, `Expected key rejection for ${key}`);
+        assert.equal(isGeminiConfigured(), false);
+        assert.equal(getAiMode(), 'local-coach');
+      });
+    }
+
+    await withEnv({ GEMINI_API_KEY: '  AIzaSyValidSakuraTestKey1234567890  ' }, () => {
+      assert.equal(getConfiguredGeminiKey(), 'AIzaSyValidSakuraTestKey1234567890');
+      assert.equal(isGeminiConfigured(), true);
+      assert.equal(getAiMode(), 'gemini');
+    });
+
+    const invalidUrls = [
+      '',
+      '   ',
+      'ftp://proxy.internal/v1',
+      'gemini-proxy.internal/v1',
+      'https://example.com/v1',
+      'https://your_api_proxy.internal/v1',
+      'https://<proxy-host>/v1',
+    ];
+    for (const url of invalidUrls) {
+      await withEnv({ GEMINI_BASE_URL: url, GEMINI_API_URL: undefined }, () => {
+        assert.equal(getConfiguredGeminiBaseUrl(), null, `Expected baseUrl rejection for ${url}`);
+      });
+    }
+
+    await withEnv(
+      { GEMINI_BASE_URL: '  https://gemini-proxy.sakuragym.dev/v1/  ', GEMINI_API_URL: undefined },
+      () => {
+        assert.equal(getConfiguredGeminiBaseUrl(), 'https://gemini-proxy.sakuragym.dev/v1');
+      }
+    );
+
+    await withEnv(
+      { GEMINI_BASE_URL: '', GEMINI_API_URL: 'http://127.0.0.1:4000/' },
+      () => {
+        assert.equal(getConfiguredGeminiBaseUrl(), 'http://127.0.0.1:4000');
+      }
+    );
+  });
+
+  test('createAppAsync falls back to SQLite when MONGODB_URI is unset/placeholder and serves CORS headers for sakuragym://app', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sakuragym-async-test-'));
+    const asyncDbPath = path.join(tmpDir, 'async-fallback.db');
+
+    await withEnv(
+      {
+        MONGODB_URI: 'mongodb+srv://<user>:<password>@<cluster>/sakuragym',
+        MONGO_URL: undefined,
+        GEMINI_API_KEY: 'MY_GEMINI_API_KEY',
+      },
+      async () => {
+        const instance = await createAppAsync({ dbPath: asyncDbPath });
+        assert.equal(instance.store.dbType, 'sqlite');
+
+        const server = http.createServer(instance.app);
+        await new Promise<void>((resolve) => {
+          server.listen(0, '127.0.0.1', () => resolve());
+        });
+
+        try {
+          const addr = server.address();
+          if (!addr || typeof addr === 'string') {
+            throw new Error('Expected TCP address');
+          }
+          const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+          const preflight = await fetch(`${baseUrl}/api/health`, {
+            method: 'OPTIONS',
+            headers: {
+              Origin: 'sakuragym://app',
+              'Access-Control-Request-Method': 'GET',
+              'Access-Control-Request-Headers': 'Content-Type, Authorization',
+            },
+          });
+          assert.equal(preflight.status, 204);
+          assert.equal(preflight.headers.get('access-control-allow-origin'), 'sakuragym://app');
+          assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true');
+          assert.match(preflight.headers.get('access-control-allow-methods') ?? '', /\bGET\b/);
+          assert.match(preflight.headers.get('access-control-allow-headers') ?? '', /Authorization/i);
+
+          const health = await fetch(`${baseUrl}/api/health`, {
+            method: 'GET',
+            headers: {
+              Origin: 'sakuragym://app',
+            },
+          });
+          assert.equal(health.status, 200);
+          assert.equal(health.headers.get('access-control-allow-origin'), 'sakuragym://app');
+          assert.equal(health.headers.get('access-control-allow-credentials'), 'true');
+
+          const body = (await health.json()) as {
+            ok: boolean;
+            db: string;
+            aiConfigured: boolean;
+            aiMode: string;
+          };
+          assert.deepEqual(body, {
+            ok: true,
+            db: 'sqlite',
+            aiConfigured: false,
+            aiMode: 'local-coach',
+          });
+        } finally {
+          await new Promise<void>((resolve, reject) => {
+            server.close((err) => (err ? reject(err) : resolve()));
+          });
+          await instance.close();
+          fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+      }
+    );
   });
 });

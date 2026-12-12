@@ -20,46 +20,38 @@ import {
 
 export type StorageMode = 'server' | 'device';
 
-const SERVER_URL_STORAGE_KEY = 'sakuragym_server_url_v1';
-
 export { getStoredSessionToken, setStoredSessionToken };
+
+function normalizeBaseUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/\/+$/, '');
+}
 
 function readEnvApiBaseUrl(): string {
   try {
     const meta = import.meta as unknown as { env?: Record<string, string | undefined> };
-    return (meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+    return normalizeBaseUrl(meta.env?.VITE_API_BASE_URL);
   } catch {
     return '';
   }
 }
 
-export function getServerBaseUrl(): string {
+function readRuntimeApiBaseUrl(): string {
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const saved = window.localStorage.getItem(SERVER_URL_STORAGE_KEY);
-      if (saved && saved.trim().length > 0) {
-        return saved.trim().replace(/\/+$/, '');
-      }
+    if (typeof window !== 'undefined') {
+      const win = window as unknown as {
+        __SAKURAGYM_CONFIG__?: { apiBaseUrl?: unknown };
+      };
+      return normalizeBaseUrl(win.__SAKURAGYM_CONFIG__?.apiBaseUrl);
     }
   } catch {
-    // Ignore storage access errors
+    // Ignore global config access errors
   }
-  return readEnvApiBaseUrl();
+  return '';
 }
 
-export function setServerBaseUrl(url: string): void {
-  const normalized = url.trim().replace(/\/+$/, '');
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      if (normalized) {
-        window.localStorage.setItem(SERVER_URL_STORAGE_KEY, normalized);
-      } else {
-        window.localStorage.removeItem(SERVER_URL_STORAGE_KEY);
-      }
-    }
-  } catch {
-    // Ignore storage access errors
-  }
+export function getServerBaseUrl(): string {
+  return readEnvApiBaseUrl() || readRuntimeApiBaseUrl();
 }
 
 export function isStandaloneDeviceRuntime(): boolean {
@@ -154,40 +146,6 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   return data as T;
-}
-
-export async function verifyServerHealth(serverUrl: string): Promise<void> {
-  const cleanUrl = serverUrl.trim().replace(/\/+$/, '');
-  if (!/^https?:\/\/.+/.test(cleanUrl)) {
-    throw new Error('Địa chỉ máy chủ phải bắt đầu bằng http:// hoặc https://');
-  }
-
-  const controller = new AbortController();
-  const timeoutId = globalThis.setTimeout(() => controller.abort(), 5000);
-  try {
-    const res = await fetch(`${cleanUrl}/api/health`, {
-      method: 'GET',
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      throw new Error(`Máy chủ phản hồi lỗi (${res.status}).`);
-    }
-    const data = (await res.json()) as { ok?: boolean };
-    if (!data?.ok) {
-      throw new Error('Máy chủ không phản hồi đúng định dạng SakuraGym.');
-    }
-  } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error('Quá thời gian kết nối tới máy chủ. Vui lòng kiểm tra lại địa chỉ.');
-    }
-    throw new Error(
-      err instanceof Error
-        ? err.message
-        : 'Không thể kết nối tới máy chủ này. Vui lòng kiểm tra lại.'
-    );
-  } finally {
-    globalThis.clearTimeout(timeoutId);
-  }
 }
 
 export const api = {

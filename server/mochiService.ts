@@ -1,15 +1,6 @@
-import type { DatabaseSync } from 'node:sqlite';
 import { GoogleGenAI } from '@google/genai';
-import {
-  buildUserState,
-  listChatMessagesForUser,
-  listExercisesForUser,
-  listSessionsForUser,
-  type ExerciseDto,
-  type UserRow,
-  type UserStateDto,
-  type WorkoutSessionDto,
-} from './db.ts';
+import type { ExerciseDto, WorkoutSessionDto } from './db.ts';
+import type { AppStore, MochiContextData } from './store.ts';
 
 export type AiMode = 'gemini' | 'local-coach';
 
@@ -23,6 +14,18 @@ const PLACEHOLDER_KEYS = new Set([
   'test',
   'none',
 ]);
+
+const PLACEHOLDER_URL_TOKENS = [
+  'my_gemini',
+  'your_gemini',
+  'my_api',
+  'your_api',
+  'placeholder',
+  'changeme',
+  'example.com',
+  'example.org',
+  '...',
+];
 
 export function getConfiguredGeminiKey(): string | null {
   const raw = process.env.GEMINI_API_KEY;
@@ -41,6 +44,46 @@ export function getConfiguredGeminiKey(): string | null {
   return trimmed;
 }
 
+function validateGeminiBaseUrlCandidate(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('<') || lower.includes('>')) {
+    return null;
+  }
+  for (const token of PLACEHOLDER_URL_TOKENS) {
+    if (lower.includes(token)) {
+      return null;
+    }
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    if (!parsed.hostname) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return trimmed.replace(/\/+$/, '');
+}
+
+export function getConfiguredGeminiBaseUrl(): string | null {
+  const candidates = [process.env.GEMINI_BASE_URL, process.env.GEMINI_API_URL];
+  for (const candidate of candidates) {
+    const valid = validateGeminiBaseUrlCandidate(candidate);
+    if (valid) return valid;
+  }
+  return null;
+}
+
 export function isGeminiConfigured(): boolean {
   return getConfiguredGeminiKey() !== null;
 }
@@ -49,18 +92,7 @@ export function getAiMode(): AiMode {
   return isGeminiConfigured() ? 'gemini' : 'local-coach';
 }
 
-interface MochiContext {
-  userState: UserStateDto;
-  exercises: ExerciseDto[];
-  recentSessions: WorkoutSessionDto[];
-}
-
-function loadMochiContext(db: DatabaseSync, user: UserRow): MochiContext {
-  const userState = buildUserState(db, user);
-  const exercises = listExercisesForUser(db, user.id);
-  const recentSessions = listSessionsForUser(db, user.id).slice(0, 5);
-  return { userState, exercises, recentSessions };
-}
+type MochiContext = Pick<MochiContextData, 'userState' | 'exercises' | 'recentSessions'>;
 
 function formatRecentSessionSummary(sessions: WorkoutSessionDto[]): string {
   if (sessions.length === 0) {
@@ -159,13 +191,14 @@ function buildLocalMochiReply(message: string, ctx: MochiContext): string {
 }
 
 export async function generateMochiReply(
-  db: DatabaseSync,
-  user: UserRow,
+  store: AppStore,
+  userId: string,
   userMessageText: string,
   excludeMessageId?: string
 ): Promise<{ reply: string; aiMode: AiMode }> {
-  const ctx = loadMochiContext(db, user);
+  const ctx = await store.getMochiContext(userId);
   const apiKey = getConfiguredGeminiKey();
+  const baseUrl = getConfiguredGeminiBaseUrl();
 
   if (!apiKey) {
     return {
@@ -175,8 +208,11 @@ export async function generateMochiReply(
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: baseUrl ? { baseUrl } : undefined,
+    });
+    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
     const { userState, exercises, recentSessions } = ctx;
 
     const exerciseNames = exercises.map((e) => `${e.name} (${e.groupLabel})`).join(', ');
@@ -189,7 +225,7 @@ export async function generateMochiReply(
       'Ưu tiên câu trả lời ngắn gọn (khoảng 2–4 câu hoặc gạch đầu dòng ngắn dễ đọc trên điện thoại), luôn chú trọng an toàn khớp cho người mới.',
     ].join(' ');
 
-    const history = listChatMessagesForUser(db, user.id)
+    const history = ctx.history
       .filter((m) => !m.isError && m.id !== excludeMessageId && m.text.trim().length > 0)
       .slice(-8);
 

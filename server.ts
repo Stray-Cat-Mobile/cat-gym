@@ -4,24 +4,53 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { HttpError } from './server/auth.ts';
-import { openDatabase } from './server/db.ts';
+import { getAiMode } from './server/mochiService.ts';
+import { createMongoStore, getConfiguredMongoUri } from './server/mongoStore.ts';
 import { createApiRouter } from './server/routes.ts';
+import { createSqliteStore } from './server/sqliteStore.ts';
+import type { AppStore } from './server/store.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export interface SakuraAppInstance {
   app: Express;
+  store: AppStore;
   db: DatabaseSync;
   close: () => void;
 }
 
-export function createApp(dbPath?: string): SakuraAppInstance {
-  const db = openDatabase(dbPath);
+export interface SakuraAsyncAppInstance {
+  app: Express;
+  store: AppStore;
+  close: () => Promise<void>;
+}
+
+function buildExpressApp(store: AppStore): Express {
   const app = express();
 
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    const origin = req.headers.origin;
+    if (origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+    } else {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Max-Age', '86400');
+
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: '64kb' }));
-  app.use('/api', createApiRouter(db));
+  app.use('/api', createApiRouter(store));
 
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'Không tìm thấy API endpoint.' });
@@ -48,11 +77,39 @@ export function createApp(dbPath?: string): SakuraAppInstance {
     res.status(500).json({ error: 'Lỗi máy chủ nội bộ. Vui lòng thử lại sau.' });
   });
 
+  return app;
+}
+
+export function createApp(dbPath?: string): SakuraAppInstance {
+  const store = createSqliteStore(dbPath);
+  const app = buildExpressApp(store);
+
   return {
     app,
-    db,
+    store,
+    db: store.db,
     close: () => {
-      db.close();
+      store.close();
+    },
+  };
+}
+
+export async function createAppAsync(options?: {
+  dbPath?: string;
+  mongoUri?: string;
+  mongoDbName?: string;
+}): Promise<SakuraAsyncAppInstance> {
+  const mongoUri = options?.mongoUri?.trim() || getConfiguredMongoUri();
+  const store: AppStore = mongoUri
+    ? await createMongoStore(mongoUri, options?.mongoDbName)
+    : createSqliteStore(options?.dbPath);
+  const app = buildExpressApp(store);
+
+  return {
+    app,
+    store,
+    close: async () => {
+      await store.close();
     },
   };
 }
@@ -60,7 +117,7 @@ export function createApp(dbPath?: string): SakuraAppInstance {
 async function startServer(): Promise<void> {
   const PORT = Number(process.env.PORT) || 3000;
   const isProd = process.env.NODE_ENV === 'production';
-  const { app, close } = createApp();
+  const { app, store, close } = await createAppAsync();
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
@@ -78,13 +135,16 @@ async function startServer(): Promise<void> {
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`SakuraGym server running at http://localhost:${PORT}`);
+    console.log(
+      `SakuraGym server running at http://localhost:${PORT} (db=${store.dbType}, ai=${getAiMode()})`
+    );
   });
 
   const shutdown = () => {
     server.close(() => {
-      close();
-      process.exit(0);
+      void close().finally(() => {
+        process.exit(0);
+      });
     });
   };
 

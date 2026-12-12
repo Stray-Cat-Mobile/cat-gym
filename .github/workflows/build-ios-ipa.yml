@@ -23,6 +23,9 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Install JS dependencies and build web bundle
+        env:
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || vars.VITE_API_BASE_URL || '' }}
+          APP_URL: ${{ secrets.APP_URL || vars.APP_URL || '' }}
         run: |
           bun install --frozen-lockfile
           bun run lint
