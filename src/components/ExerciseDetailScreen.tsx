@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Exercise } from '../types/api';
 import { MaterialIcon, ResilientImage } from './SakuraMedia';
+import { ExerciseMotionDemo } from './ExerciseMotionDemo';
+import { MuscleFocusMap } from './MuscleFocusMap';
 
 interface ExerciseDetailScreenProps {
   exercise: Exercise;
@@ -22,6 +24,13 @@ export function ExerciseDetailScreen({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [visualMode, setVisualMode] = useState<'motion' | 'image'>('motion');
+
+  useEffect(() => {
+    setVisualMode('motion');
+    setConfirmDelete(false);
+    setDeleteError(null);
+  }, [exercise.id]);
 
   async function handleConfirmDelete() {
     if (!onDeleteExercise || isDeleting) return;
@@ -71,13 +80,56 @@ export function ExerciseDetailScreen({
           {/* Visual Demo, Attributes & Muscle Diagram */}
           <div className="lg:col-span-6 flex flex-col gap-section">
             <section className="flex flex-col gap-gutter-md" aria-label="Minh họa và thông số bài tập">
-              <div className="w-full rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
-                <ResilientImage
-                  src={exercise.heroImage}
-                  alt={`Mèo Mochi minh họa tư thế ${exercise.name} nhẹ nhàng cho người mới`}
-                  className="w-full h-48 lg:h-60 object-cover"
-                  fallbackLabel={exercise.name}
-                />
+              {/* Toggle: Minh họa động vs Ảnh Mochi */}
+              <div className="flex flex-col gap-gutter-sm">
+                <div
+                  className="grid grid-cols-2 gap-1 p-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
+                  role="tablist"
+                  aria-label="Chế độ xem minh họa bài tập"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={visualMode === 'motion'}
+                    onClick={() => setVisualMode('motion')}
+                    className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full px-gutter-md py-1.5 font-label text-label-md transition-colors duration-state-change ${
+                      visualMode === 'motion'
+                        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                    }`}
+                  >
+                    <MaterialIcon name="play_circle" className="text-body-lg" />
+                    <span>Minh họa động</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={visualMode === 'image'}
+                    onClick={() => setVisualMode('image')}
+                    className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full px-gutter-md py-1.5 font-label text-label-md transition-colors duration-state-change ${
+                      visualMode === 'image'
+                        ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                    }`}
+                  >
+                    <MaterialIcon name="image" className="text-body-lg" />
+                    <span>Ảnh Mochi</span>
+                  </button>
+                </div>
+
+                {visualMode === 'motion' ? (
+                  <ExerciseMotionDemo exercise={exercise} />
+                ) : (
+                  <div className="w-full rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container">
+                    <ResilientImage
+                      src={exercise.heroImage}
+                      alt={`Mèo Mochi minh họa tư thế ${exercise.name} nhẹ nhàng cho người mới`}
+                      className="w-full h-48 lg:h-60 object-cover"
+                      fallbackLabel={exercise.name}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-gutter-sm">
@@ -139,16 +191,12 @@ export function ExerciseDetailScreen({
                 Nhóm cơ tác động
               </h2>
 
-              <article className="w-full rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex items-center gap-gutter-md">
-                <ResilientImage
-                  src={exercise.muscleImage}
-                  alt={`Minh họa các nhóm cơ tác động khi tập ${exercise.name}`}
-                  className="w-28 h-28 object-cover rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container shrink-0"
-                  fallbackIcon="accessibility_new"
-                />
-                <div className="flex flex-col gap-gutter-sm flex-1">
-                  {exercise.targetMuscles.map((muscle) => (
-                    <div key={muscle.name} className="flex items-center gap-gutter-sm">
+              <MuscleFocusMap exercise={exercise} showMuscleList={false} compact />
+
+              <article className="w-full rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+                {exercise.targetMuscles.map((muscle) => (
+                  <div key={muscle.name} className="flex items-center justify-between gap-gutter-sm">
+                    <div className="flex items-center gap-gutter-sm min-w-0">
                       <span
                         className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                           muscle.isPrimary
@@ -157,7 +205,7 @@ export function ExerciseDetailScreen({
                         }`}
                         aria-hidden="true"
                       />
-                      <div className="flex flex-col">
+                      <div className="flex flex-col min-w-0">
                         <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                           {muscle.name}
                         </span>
@@ -166,8 +214,18 @@ export function ExerciseDetailScreen({
                         </span>
                       </div>
                     </div>
-                  ))}
-                </div>
+
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 font-label text-label-sm ${
+                        muscle.isPrimary
+                          ? 'bg-light-primary/12 dark:bg-dark-primary-container/25 text-light-primary dark:text-dark-primary'
+                          : 'bg-sakura-mist dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant/60 dark:border-dark-outline-variant/60'
+                      }`}
+                    >
+                      {muscle.isPrimary ? 'Cơ chính' : 'Cơ hỗ trợ'}
+                    </span>
+                  </div>
+                ))}
               </article>
             </section>
           </div>
