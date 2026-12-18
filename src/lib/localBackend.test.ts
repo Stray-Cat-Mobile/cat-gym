@@ -523,3 +523,59 @@ test('localBackend.sendChatMessage preserves concurrent writes and drops reply i
     setLocalBackendStorage(null);
   }
 });
+
+test('api.bootstrap with allowDeviceFallback: false preserves server mode when offline', async () => {
+  const diskBacking = new Map<string, string>();
+  setLocalBackendStorage(createPersistentMockStorage(diskBacking));
+
+  const originalWindow = (globalThis as Record<string, unknown>).window;
+  const originalFetch = globalThis.fetch;
+
+  (globalThis as Record<string, unknown>).window = {
+    location: { protocol: 'http:' },
+    localStorage: createPersistentMockStorage(diskBacking),
+    __SAKURAGYM_CONFIG__: {
+      apiBaseUrl: 'https://api.sakuragym.test',
+    },
+  };
+
+  let online = true;
+  globalThis.fetch = (async () => {
+    if (online) {
+      return new Response(
+        JSON.stringify({
+          authUser: { id: 'u1', email: null, isGuest: true, displayName: 'Tester', createdAt: '2026-12-11T00:00:00.000Z' },
+          userState: {},
+          exercises: [],
+          sessions: [],
+          notifications: [],
+          chatMessages: [],
+          aiConfigured: false,
+          aiMode: 'local-coach',
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    throw new TypeError('NetworkError when attempting to fetch resource.');
+  }) as typeof fetch;
+
+  try {
+    await api.bootstrap('2026-12-11');
+    assert.equal(getStorageMode(), 'server');
+
+    online = false;
+    await assert.rejects(
+      () => api.bootstrap('2026-12-12', { allowDeviceFallback: false }),
+      /Không thể kết nối tới máy chủ/
+    );
+    assert.equal(getStorageMode(), 'server');
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = originalWindow;
+    }
+    setLocalBackendStorage(null);
+  }
+});

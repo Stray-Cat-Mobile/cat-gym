@@ -212,7 +212,7 @@ function SakuraGymApp() {
       }));
 
       void api
-        .bootstrap(latest)
+        .bootstrap(latest, { allowDeviceFallback: getStorageMode() === 'device' })
         .then((res) => {
           if (!active || todayDateKeyRef.current !== latest) return;
           const syncedToday = res.todayDateKey || latest;

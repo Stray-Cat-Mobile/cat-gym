@@ -149,7 +149,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  async bootstrap(dateKey?: string): Promise<BootstrapResponse> {
+  async bootstrap(
+    dateKey?: string,
+    options?: { allowDeviceFallback?: boolean }
+  ): Promise<BootstrapResponse> {
+    const allowDeviceFallback = options?.allowDeviceFallback ?? true;
+
     if (isStandaloneDeviceRuntime()) {
       activeStorageMode = 'device';
       return localBackend.bootstrap(dateKey);
@@ -167,7 +172,11 @@ export const api = {
       return data;
     } catch (err) {
       // Transparently fall back to persistent on-device storage only when offline or running in static bundle without API routes
-      if (err instanceof ApiHttpError && (err.status === 0 || err.status === 404)) {
+      if (
+        allowDeviceFallback &&
+        err instanceof ApiHttpError &&
+        (err.status === 0 || err.status === 404)
+      ) {
         activeStorageMode = 'device';
         return localBackend.bootstrap(dateKey);
       }
