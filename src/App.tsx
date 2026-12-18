@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_NOTIFICATIONS,
   EXERCISES,
@@ -84,6 +84,7 @@ function SakuraGymApp() {
   const [isBootstrapping, setIsBootstrapping] = useState<boolean>(true);
   const [storageMode, setStorageMode] = useState<StorageMode>(() => getStorageMode());
   const [todayDateKey, setTodayDateKey] = useState<string>(() => getTodayDateKey());
+  const todayDateKeyRef = useRef<string>(todayDateKey);
 
   const [userState, setUserState] = useState<SakuraUserState>(() => getInitialUserState());
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
@@ -156,7 +157,9 @@ function SakuraGymApp() {
     setChatMessages(res.chatMessages);
     setAiAvailable(res.aiConfigured);
     setAiMode(res.aiMode);
-    setTodayDateKey(res.todayDateKey || localToday);
+    const resolvedToday = res.todayDateKey || localToday;
+    todayDateKeyRef.current = resolvedToday;
+    setTodayDateKey(resolvedToday);
     setRoute(nextUserState.onboardingCompleted ? 'home' : 'onboarding');
 
     if (autostart && !res.userState.onboardingCompleted) {
@@ -192,12 +195,44 @@ function SakuraGymApp() {
     };
   }, [applyBootstrap, showToast]);
 
-  // Refresh todayDateKey if app stays open or suspended across midnight
+  // Refresh todayDateKey, daily completions, and streak if app stays open or suspended across midnight
   useEffect(() => {
+    let active = true;
+
     const syncTodayDate = () => {
       const latest = getTodayDateKey();
-      setTodayDateKey((prev) => (prev === latest ? prev : latest));
+      if (latest === todayDateKeyRef.current) return;
+
+      todayDateKeyRef.current = latest;
+      setTodayDateKey(latest);
+      setUserState((prev) => ({
+        ...prev,
+        completedTodayIds: [],
+        streakDays: computeStreakDays(prev.completedDates, latest),
+      }));
+
+      void api
+        .bootstrap(latest)
+        .then((res) => {
+          if (!active || todayDateKeyRef.current !== latest) return;
+          const syncedToday = res.todayDateKey || latest;
+          todayDateKeyRef.current = syncedToday;
+          setTodayDateKey(syncedToday);
+          setStorageMode(getStorageMode());
+          setAuthUser(res.authUser);
+          setUserState(res.userState);
+          setExercises(res.exercises.length > 0 ? res.exercises : EXERCISES);
+          setSessions(res.sessions);
+          setNotifications(res.notifications);
+          setChatMessages(res.chatMessages);
+          setAiAvailable(res.aiConfigured);
+          setAiMode(res.aiMode);
+        })
+        .catch(() => {
+          // Ignore transient network errors; optimistic midnight reset above remains in place
+        });
     };
+
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         syncTodayDate();
@@ -206,6 +241,7 @@ function SakuraGymApp() {
     window.addEventListener('focus', syncTodayDate);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      active = false;
       window.removeEventListener('focus', syncTodayDate);
       document.removeEventListener('visibilitychange', handleVisibility);
     };

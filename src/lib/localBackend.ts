@@ -1317,6 +1317,7 @@ export const localBackend = {
       createdAt: userCreatedAt,
     };
     db.chatMessages.push(userRecord);
+    saveDb(db);
 
     const geminiReply = await requestStandaloneGeminiReply(
       cleanText,
@@ -1326,9 +1327,25 @@ export const localBackend = {
       historyMessages
     );
     const aiMode: AiMode = geminiReply ? 'gemini' : 'local-coach';
+
+    const latestDb = loadDb();
+    const activeToken = getStoredSessionToken();
+    const nowIso = new Date().toISOString();
+    const activeSession = activeToken
+      ? latestDb.authSessions.find((s) => s.token === activeToken && s.expiresAt > nowIso)
+      : null;
+    const latestUser =
+      activeSession && activeSession.userId === user.id
+        ? latestDb.users.find((u) => u.id === user.id) ?? null
+        : null;
+
     const reply =
       geminiReply ??
-      buildLocalMochiReply(cleanText, { userState, exercises, recentSessions });
+      buildLocalMochiReply(cleanText, {
+        userState: latestUser ? buildUserState(latestDb, latestUser, getTodayDateKey()) : userState,
+        exercises: latestUser ? listExercisesForUser(latestDb, latestUser.id) : exercises,
+        recentSessions: latestUser ? listSessionsForUser(latestDb, latestUser.id).slice(0, 5) : recentSessions,
+      });
 
     const mochiCreatedAt = new Date(
       Math.max(Date.now(), Date.parse(userCreatedAt) + 1)
@@ -1341,8 +1358,11 @@ export const localBackend = {
       isError: false,
       createdAt: mochiCreatedAt,
     };
-    db.chatMessages.push(mochiRecord);
-    saveDb(db);
+
+    if (latestUser) {
+      latestDb.chatMessages.push(mochiRecord);
+      saveDb(latestDb);
+    }
 
     const { userId: _u1, ...userMessage } = userRecord;
     const { userId: _u2, ...mochiMessage } = mochiRecord;

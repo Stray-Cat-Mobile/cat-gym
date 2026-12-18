@@ -461,3 +461,65 @@ test('api.bootstrap rethrows HTTP 500 instead of switching to device fallback mo
     setLocalBackendStorage(null);
   }
 });
+
+test('localBackend.sendChatMessage preserves concurrent writes and drops reply if session changes during Gemini fetch', async () => {
+  const diskBacking = new Map<string, string>();
+  const mockStorage = createPersistentMockStorage(diskBacking);
+  setLocalBackendStorage(mockStorage);
+
+  const originalWindow = (globalThis as Record<string, unknown>).window;
+  const originalFetch = globalThis.fetch;
+
+  (globalThis as Record<string, unknown>).window = {
+    location: { protocol: 'sakuragym:' },
+    localStorage: mockStorage,
+    __SAKURAGYM_CONFIG__: {
+      geminiApiKey: 'AIzaSyD-TestValidGeminiKey123456',
+    },
+  };
+
+  let scenario: 'favorite' | 'logout' = 'favorite';
+  globalThis.fetch = (async () => {
+    if (scenario === 'favorite') {
+      await localBackend.toggleFavorite('bodyweight-squat');
+    } else {
+      await localBackend.logout();
+    }
+    return new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text: 'Phản hồi sau khi cập nhật' }] } }],
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } }
+    );
+  }) as typeof fetch;
+
+  try {
+    await localBackend.bootstrap('2026-12-11');
+
+    scenario = 'favorite';
+    const chatRes = await localBackend.sendChatMessage('Mochi ơi!');
+    assert.equal(chatRes.reply, 'Phản hồi sau khi cập nhật');
+
+    const afterFav = await localBackend.bootstrap('2026-12-11');
+    assert.ok(afterFav.userState.favoriteExerciseIds.includes('bodyweight-squat'));
+    assert.ok(afterFav.chatMessages.some((m) => m.text === 'Mochi ơi!'));
+    assert.ok(afterFav.chatMessages.some((m) => m.text === 'Phản hồi sau khi cập nhật'));
+
+    scenario = 'logout';
+    const firstUserId = afterFav.authUser.id;
+    await localBackend.sendChatMessage('Tin nhắn trước khi đăng xuất');
+
+    const afterLogout = await localBackend.bootstrap('2026-12-11');
+    assert.notEqual(afterLogout.authUser.id, firstUserId);
+    assert.ok(!afterLogout.chatMessages.some((m) => m.text === 'Tin nhắn trước khi đăng xuất'));
+    assert.ok(!afterLogout.chatMessages.some((m) => m.text === 'Phản hồi sau khi cập nhật'));
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = originalWindow;
+    }
+    setLocalBackendStorage(null);
+  }
+});
