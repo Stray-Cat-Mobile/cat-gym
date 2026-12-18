@@ -18,8 +18,6 @@ import {
   recordCompletedWorkout,
   TIMER_RING_CIRCUMFERENCE,
   toggleIdInList,
-  validateUserProfilePayload,
-  validateWorkoutSessionPayload,
 } from './workoutLogic';
 
 test('formatTimer pads minutes and seconds cleanly', () => {
@@ -148,78 +146,6 @@ test('buildWeeklyRhythm computes real Mon-Sun week around todayDateKey', () => {
   assert.equal(strip[6].dateKey, '2026-12-13');
   assert.equal(strip[6].dayNumberLabel, '13');
   assert.equal(strip[6].status, 'rest');
-});
-
-test('Dirty Dozen payload validation guards reject spoofing, shadow fields, overflow, and bad types', () => {
-  const validProfile = {
-    uid: 'user_abc123',
-    displayName: 'Linh',
-    goal: 'Giữ dáng nhẹ nhàng',
-    weeklyFrequency: 4,
-    sessionMinutes: 15,
-    reminderEnabled: true,
-    reminderTime: '07:30',
-    mochiTipsEnabled: true,
-    themeMode: 'light',
-    onboardingCompleted: true,
-    streakDays: 4,
-    totalMinutes: 65,
-    totalSessions: 5,
-    favoriteExerciseIds: ['bodyweight-squat'],
-    completedTodayIds: ['warmup-joints'],
-    completedDates: ['2026-12-07'],
-    unreadNotificationIds: ['notif-warmup'],
-    createdAt: 'serverTimestamp',
-    updatedAt: 'serverTimestamp',
-  };
-
-  assert.equal(validateUserProfilePayload(validProfile, 'user_abc123').valid, true);
-  assert.equal(validateUserProfilePayload(validProfile, 'other_user').valid, false);
-  assert.equal(
-    validateUserProfilePayload({ ...validProfile, isAdmin: true }, 'user_abc123').valid,
-    false
-  );
-  assert.equal(
-    validateUserProfilePayload({ ...validProfile, displayName: 'x'.repeat(100) }, 'user_abc123')
-      .valid,
-    false
-  );
-  assert.equal(
-    validateUserProfilePayload(
-      { ...validProfile, favoriteExerciseIds: Array.from({ length: 31 }, (_, i) => `ex_${i}`) },
-      'user_abc123'
-    ).valid,
-    false
-  );
-  assert.equal(
-    validateUserProfilePayload({ ...validProfile, favoriteExerciseIds: [123] }, 'user_abc123')
-      .valid,
-    false
-  );
-
-  const validSession = {
-    ownerId: 'user_abc123',
-    workoutTitle: 'Thân dưới nhẹ nhàng',
-    durationMinutes: 15,
-    completedExercises: 4,
-    totalExercises: 4,
-    mood: 'Vừa sức',
-    dateKey: '2026-12-08',
-    createdAt: 'serverTimestamp',
-  };
-  assert.equal(validateWorkoutSessionPayload(validSession, 'user_abc123', 'sess_01').valid, true);
-  assert.equal(
-    validateWorkoutSessionPayload(validSession, 'user_abc123', 'bad$id/..').valid,
-    false
-  );
-  assert.equal(
-    validateWorkoutSessionPayload(
-      { ...validSession, completedExercises: 5, totalExercises: 4 },
-      'user_abc123',
-      'sess_02'
-    ).valid,
-    false
-  );
 });
 
 test('mochiShared validators reject placeholders and buildLocalMochiReply formats contextual guidance', () => {

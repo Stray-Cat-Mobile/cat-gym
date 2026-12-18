@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_NOTIFICATIONS,
   EXERCISES,
@@ -36,13 +36,18 @@ import { AppShell, MainTab } from './components/AppShell';
 import { OnboardingScreen } from './components/OnboardingScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { ExerciseLibraryScreen } from './components/ExerciseLibraryScreen';
-import { ExerciseDetailScreen } from './components/ExerciseDetailScreen';
-import { ActiveWorkoutScreen } from './components/ActiveWorkoutScreen';
 import { WorkoutCompleteScreen } from './components/WorkoutCompleteScreen';
 import { ProgressCalendarScreen } from './components/ProgressCalendarScreen';
 import { ProfileCatScreen } from './components/ProfileCatScreen';
 import { NotificationsScreen } from './components/NotificationsScreen';
 import { AiCoachScreen } from './components/AiCoachScreen';
+
+const ExerciseDetailScreen = lazy(() =>
+  import('./components/ExerciseDetailScreen').then((m) => ({ default: m.ExerciseDetailScreen }))
+);
+const ActiveWorkoutScreen = lazy(() =>
+  import('./components/ActiveWorkoutScreen').then((m) => ({ default: m.ActiveWorkoutScreen }))
+);
 
 type AppRoute =
   | 'onboarding'
@@ -111,6 +116,7 @@ function SakuraGymApp() {
   const [activeWorkoutTitle, setActiveWorkoutTitle] = useState<string>(todayPlan.title);
   const [activeQueue, setActiveQueue] = useState<Exercise[]>(todayExercises);
   const [activeStartIndex, setActiveStartIndex] = useState<number>(1);
+  const [workoutSessionKey, setWorkoutSessionKey] = useState<number>(0);
   const [pendingCompletionSummary, setPendingCompletionSummary] = useState<{
     workoutTitle: string;
     completedExerciseIds: string[];
@@ -325,10 +331,14 @@ function SakuraGymApp() {
   // Exercise & favorite handlers
   const handleToggleTodayExercise = useCallback(
     (exerciseId: string) => {
-      setUserState((prev) => ({
-        ...prev,
-        completedTodayIds: toggleIdInList(prev.completedTodayIds, exerciseId, 20),
-      }));
+      let wasDone = false;
+      setUserState((prev) => {
+        wasDone = prev.completedTodayIds.includes(exerciseId);
+        return {
+          ...prev,
+          completedTodayIds: toggleIdInList(prev.completedTodayIds, exerciseId, 20),
+        };
+      });
 
       void api
         .toggleTodayExercise(exerciseId, todayDateKey)
@@ -339,6 +349,14 @@ function SakuraGymApp() {
           }));
         })
         .catch((err) => {
+          setUserState((prev) => ({
+            ...prev,
+            completedTodayIds: wasDone
+              ? prev.completedTodayIds.includes(exerciseId)
+                ? prev.completedTodayIds
+                : [...prev.completedTodayIds, exerciseId].slice(0, 20)
+              : prev.completedTodayIds.filter((id) => id !== exerciseId),
+          }));
           showToast(err instanceof Error ? err.message : 'Không thể cập nhật bài tập hôm nay.');
         });
     },
@@ -347,10 +365,14 @@ function SakuraGymApp() {
 
   const handleToggleFavorite = useCallback(
     (exerciseId: string) => {
-      setUserState((prev) => ({
-        ...prev,
-        favoriteExerciseIds: toggleIdInList(prev.favoriteExerciseIds, exerciseId, 30),
-      }));
+      let wasFav = false;
+      setUserState((prev) => {
+        wasFav = prev.favoriteExerciseIds.includes(exerciseId);
+        return {
+          ...prev,
+          favoriteExerciseIds: toggleIdInList(prev.favoriteExerciseIds, exerciseId, 30),
+        };
+      });
 
       void api
         .toggleFavorite(exerciseId)
@@ -361,6 +383,14 @@ function SakuraGymApp() {
           }));
         })
         .catch((err) => {
+          setUserState((prev) => ({
+            ...prev,
+            favoriteExerciseIds: wasFav
+              ? prev.favoriteExerciseIds.includes(exerciseId)
+                ? prev.favoriteExerciseIds
+                : [...prev.favoriteExerciseIds, exerciseId].slice(0, 30)
+              : prev.favoriteExerciseIds.filter((id) => id !== exerciseId),
+          }));
           showToast(err instanceof Error ? err.message : 'Không thể cập nhật mục yêu thích.');
         });
     },
@@ -403,6 +433,7 @@ function SakuraGymApp() {
     setActiveWorkoutTitle(todayPlan.title);
     setActiveQueue(todayExercises);
     setActiveStartIndex(firstIncompleteIdx >= 0 ? firstIncompleteIdx : 0);
+    setWorkoutSessionKey((k) => k + 1);
     setRoute('active-workout');
   }, [todayExercises, todayPlan.title, userState.completedTodayIds]);
 
@@ -413,6 +444,7 @@ function SakuraGymApp() {
       setActiveWorkoutTitle(found.name);
       setActiveQueue([found]);
       setActiveStartIndex(0);
+      setWorkoutSessionKey((k) => k + 1);
       setRoute('active-workout');
     },
     [exercises]
@@ -483,13 +515,26 @@ function SakuraGymApp() {
   // Profile, preferences & auth handlers
   const handleUpdateProfile = useCallback(
     (patch: UpdateProfilePayload) => {
-      setUserState((prev) => ({
-        ...prev,
-        ...patch,
-      }));
+      let prevPatch: UpdateProfilePayload = {};
+      let prevAuthDisplayName: string | undefined;
+
+      setUserState((prev) => {
+        const rollback: UpdateProfilePayload = {};
+        for (const key of Object.keys(patch) as Array<keyof UpdateProfilePayload>) {
+          (rollback as Record<string, unknown>)[key] = prev[key];
+        }
+        prevPatch = rollback;
+        return {
+          ...prev,
+          ...patch,
+        };
+      });
       if (patch.displayName) {
         const nextName = patch.displayName;
-        setAuthUser((prev) => (prev ? { ...prev, displayName: nextName } : prev));
+        setAuthUser((prev) => {
+          prevAuthDisplayName = prev?.displayName;
+          return prev ? { ...prev, displayName: nextName } : prev;
+        });
       }
 
       void api
@@ -500,6 +545,14 @@ function SakuraGymApp() {
           setNotifications(res.notifications);
         })
         .catch((err) => {
+          setUserState((prev) => ({
+            ...prev,
+            ...prevPatch,
+          }));
+          if (prevAuthDisplayName !== undefined) {
+            const oldName = prevAuthDisplayName;
+            setAuthUser((prev) => (prev ? { ...prev, displayName: oldName } : prev));
+          }
           showToast(err instanceof Error ? err.message : 'Không thể cập nhật hồ sơ.');
         });
     },
@@ -582,8 +635,16 @@ function SakuraGymApp() {
 
   // Notifications handlers
   const handleMarkAllRead = useCallback(() => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
-    setUserState((prev) => ({ ...prev, unreadNotificationIds: [] }));
+    let prevNotifications: AppNotification[] = [];
+    let prevUnreadIds: string[] = [];
+    setNotifications((prev) => {
+      prevNotifications = prev;
+      return prev.map((item) => ({ ...item, isRead: true }));
+    });
+    setUserState((prev) => {
+      prevUnreadIds = prev.unreadNotificationIds;
+      return { ...prev, unreadNotificationIds: [] };
+    });
 
     void api
       .markAllNotificationsRead()
@@ -594,19 +655,27 @@ function SakuraGymApp() {
         }));
       })
       .catch((err) => {
+        setNotifications(prevNotifications);
+        setUserState((prev) => ({ ...prev, unreadNotificationIds: prevUnreadIds }));
         showToast(err instanceof Error ? err.message : 'Không thể cập nhật thông báo.');
       });
   }, [showToast]);
 
   const handleMarkOneRead = useCallback(
     (notifId: string) => {
-      setNotifications((prev) =>
-        prev.map((item) => (item.id === notifId ? { ...item, isRead: true } : item))
-      );
-      setUserState((prev) => ({
-        ...prev,
-        unreadNotificationIds: prev.unreadNotificationIds.filter((id) => id !== notifId),
-      }));
+      let prevNotifications: AppNotification[] = [];
+      let prevUnreadIds: string[] = [];
+      setNotifications((prev) => {
+        prevNotifications = prev;
+        return prev.map((item) => (item.id === notifId ? { ...item, isRead: true } : item));
+      });
+      setUserState((prev) => {
+        prevUnreadIds = prev.unreadNotificationIds;
+        return {
+          ...prev,
+          unreadNotificationIds: prev.unreadNotificationIds.filter((id) => id !== notifId),
+        };
+      });
 
       void api
         .markNotificationRead(notifId)
@@ -620,6 +689,8 @@ function SakuraGymApp() {
           }));
         })
         .catch((err) => {
+          setNotifications(prevNotifications);
+          setUserState((prev) => ({ ...prev, unreadNotificationIds: prevUnreadIds }));
           showToast(err instanceof Error ? err.message : 'Không thể đánh dấu đã đọc.');
         });
     },
@@ -628,11 +699,19 @@ function SakuraGymApp() {
 
   const handleDeleteNotification = useCallback(
     (notifId: string) => {
-      setNotifications((prev) => prev.filter((item) => item.id !== notifId));
-      setUserState((prev) => ({
-        ...prev,
-        unreadNotificationIds: prev.unreadNotificationIds.filter((id) => id !== notifId),
-      }));
+      let prevNotifications: AppNotification[] = [];
+      let prevUnreadIds: string[] = [];
+      setNotifications((prev) => {
+        prevNotifications = prev;
+        return prev.filter((item) => item.id !== notifId);
+      });
+      setUserState((prev) => {
+        prevUnreadIds = prev.unreadNotificationIds;
+        return {
+          ...prev,
+          unreadNotificationIds: prev.unreadNotificationIds.filter((id) => id !== notifId),
+        };
+      });
 
       void api
         .deleteNotification(notifId)
@@ -643,6 +722,8 @@ function SakuraGymApp() {
           }));
         })
         .catch((err) => {
+          setNotifications(prevNotifications);
+          setUserState((prev) => ({ ...prev, unreadNotificationIds: prevUnreadIds }));
           showToast(err instanceof Error ? err.message : 'Không thể xóa thông báo.');
         });
     },
@@ -725,7 +806,11 @@ function SakuraGymApp() {
         ? 'Đã đồng bộ tài khoản'
         : 'Đã đồng bộ máy chủ';
 
-  let content: React.ReactNode;
+  const keepActiveWorkoutMounted =
+    route === 'active-workout' ||
+    (route === 'exercise-detail' && returnRoute === 'active-workout');
+
+  let content: React.ReactNode = null;
 
   if (route === 'onboarding') {
     content = (
@@ -739,27 +824,19 @@ function SakuraGymApp() {
     );
   } else if (route === 'exercise-detail') {
     content = (
-      <ExerciseDetailScreen
-        exercise={selectedExercise}
-        isFavorite={userState.favoriteExerciseIds.includes(selectedExercise.id)}
-        onBack={() => setRoute(returnRoute === 'exercise-detail' ? 'library' : returnRoute)}
-        onToggleFavorite={handleToggleFavorite}
-        onStartExercise={handleStartSingleExercise}
-        onDeleteExercise={selectedExercise.isCustom ? handleDeleteExercise : undefined}
-      />
+      <Suspense fallback={null}>
+        <ExerciseDetailScreen
+          exercise={selectedExercise}
+          isFavorite={userState.favoriteExerciseIds.includes(selectedExercise.id)}
+          onBack={() => setRoute(returnRoute === 'exercise-detail' ? 'library' : returnRoute)}
+          onToggleFavorite={handleToggleFavorite}
+          onStartExercise={handleStartSingleExercise}
+          onDeleteExercise={selectedExercise.isCustom ? handleDeleteExercise : undefined}
+        />
+      </Suspense>
     );
   } else if (route === 'active-workout') {
-    content = (
-      <ActiveWorkoutScreen
-        workoutTitle={activeWorkoutTitle}
-        exercises={activeQueue}
-        initialExerciseIndex={activeStartIndex}
-        mochiTipsEnabled={userState.mochiTipsEnabled}
-        onExit={() => setRoute('home')}
-        onReviewGuide={handleInspectExercise}
-        onFinishWorkout={handleFinishActiveWorkout}
-      />
-    );
+    content = null;
   } else if (route === 'workout-complete') {
     content = (
       <WorkoutCompleteScreen
@@ -865,6 +942,22 @@ function SakuraGymApp() {
   return (
     <>
       {content}
+      {keepActiveWorkoutMounted && (
+        <div className={route === 'active-workout' ? undefined : 'hidden'}>
+          <Suspense fallback={null}>
+            <ActiveWorkoutScreen
+              key={workoutSessionKey}
+              workoutTitle={activeWorkoutTitle}
+              exercises={activeQueue}
+              initialExerciseIndex={activeStartIndex}
+              mochiTipsEnabled={userState.mochiTipsEnabled}
+              onExit={() => setRoute('home')}
+              onReviewGuide={handleInspectExercise}
+              onFinishWorkout={handleFinishActiveWorkout}
+            />
+          </Suspense>
+        </div>
+      )}
       {toastMessage && (
         <div
           role="status"

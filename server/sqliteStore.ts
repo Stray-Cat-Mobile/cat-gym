@@ -104,7 +104,7 @@ export function createSqliteStore(dbPath?: string): AppStore & { db: DatabaseSyn
     async registerOrUpgradeUser(params) {
       const normalizedDate = normalizeDateKey(params.todayDateKey);
       const resolved = resolveByToken(db, params.token);
-      const { user, token } = registerOrUpgradeUserDb(db, {
+      const { user, token } = await registerOrUpgradeUserDb(db, {
         currentUser: resolved?.user ?? null,
         email: params.email,
         password: params.password,
@@ -116,7 +116,7 @@ export function createSqliteStore(dbPath?: string): AppStore & { db: DatabaseSyn
     async loginWithCredentials(params) {
       const normalizedDate = normalizeDateKey(params.todayDateKey);
       db.prepare('DELETE FROM auth_sessions WHERE expires_at <= ?').run(new Date().toISOString());
-      const { user, token } = loginWithCredentialsDb(db, {
+      const { user, token } = await loginWithCredentialsDb(db, {
         email: params.email,
         password: params.password,
       });
@@ -604,13 +604,14 @@ export function createSqliteStore(dbPath?: string): AppStore & { db: DatabaseSyn
       return insertChatMessageDb(db, params);
     },
 
-    async getMochiContext(userId) {
+    async getMochiContext(userId, todayDateKey) {
       const user = getUserById(db, userId);
       if (!user) {
         throw new HttpError(404, 'Không tìm thấy tài khoản.');
       }
+      const normalizedDate = normalizeDateKey(todayDateKey);
       return {
-        userState: buildUserState(db, user),
+        userState: buildUserState(db, user, normalizedDate),
         exercises: listExercisesForUser(db, user.id),
         recentSessions: listSessionsForUser(db, user.id).slice(0, 5),
         history: listChatMessagesForUser(db, user.id),

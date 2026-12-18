@@ -307,7 +307,14 @@ export function createApiRouter(store: AppStore): Router {
         createdAt: new Date().toISOString(),
       });
 
-      const { reply, aiMode } = await generateMochiReply(store, user.id, message, userMsgId);
+      const todayDateKey = normalizeDateKey(req.query.dateKey ?? body.dateKey);
+      const { reply, aiMode } = await generateMochiReply(
+        store,
+        user.id,
+        message,
+        userMsgId,
+        todayDateKey
+      );
 
       const mochiMessage = await store.insertChatMessage({
         id: `chat_m_${crypto.randomUUID()}`,

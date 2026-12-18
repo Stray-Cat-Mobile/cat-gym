@@ -161,7 +161,7 @@ export interface AppStore {
   listChatMessages(userId: string): Promise<ChatMessageDto[]>;
   clearChatMessages(user: UserRow): Promise<ChatMessageDto[]>;
   insertChatMessage(params: InsertChatMessageParams): Promise<ChatMessageDto>;
-  getMochiContext(userId: string): Promise<MochiContextData>;
+  getMochiContext(userId: string, todayDateKey?: string): Promise<MochiContextData>;
 }
 
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;

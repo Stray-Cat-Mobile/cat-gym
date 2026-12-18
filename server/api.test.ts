@@ -4,11 +4,18 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after, describe } from 'node:test';
+import type { Db } from 'mongodb';
 import { createApp, createAppAsync, type SakuraAppInstance } from '../server.ts';
 import { EXERCISES } from '../src/data/sakuraData.ts';
 import { BUILTIN_EXERCISES } from './db.ts';
-import { getConfiguredGeminiBaseUrl, getConfiguredGeminiKey, getAiMode, isGeminiConfigured } from './mochiService.ts';
-import { getConfiguredMongoUri } from './mongoStore.ts';
+import {
+  generateMochiReply,
+  getAiMode,
+  getConfiguredGeminiBaseUrl,
+  getConfiguredGeminiKey,
+  isGeminiConfigured,
+} from './mochiService.ts';
+import { createMongoStoreFromDb, getConfiguredMongoUri } from './mongoStore.ts';
 
 interface RunningServer {
   baseUrl: string;
@@ -839,6 +846,350 @@ describe('Environment configuration, async fallback, and CORS', () => {
     } finally {
       await srv.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('reopening SQLite DB updates drifted built-in exercises while preserving custom exercises', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sakuragym-reseed-test-'));
+    const dbPath = path.join(tmpDir, 'reseed.db');
+
+    const first = createApp(dbPath);
+    const boot = await first.store.bootstrap(null, '2026-12-11');
+    const custom = await first.store.createExercise(boot.user.id, {
+      name: 'Bài tự tạo giữ lại',
+      group: 'core',
+      sets: 2,
+      repsLabel: '20 giây',
+      restSeconds: 30,
+      description: 'Bài tập tự tạo không được bị ghi đè khi khởi động lại.',
+    });
+    first.db
+      .prepare("UPDATE exercises SET description = 'OLD STALE DESC', sets = 9 WHERE id = 'reverse-lunge'")
+      .run();
+    first.close();
+
+    const reopened = createApp(dbPath);
+    try {
+      const list = await reopened.store.listExercises(boot.user.id);
+      const updatedBuiltIn = list.find((ex) => ex.id === 'reverse-lunge');
+      const canonical = EXERCISES.find((ex) => ex.id === 'reverse-lunge');
+      assert.ok(updatedBuiltIn && canonical);
+      assert.equal(updatedBuiltIn.description, canonical.description);
+      assert.equal(updatedBuiltIn.sets, canonical.sets);
+
+      const preservedCustom = list.find((ex) => ex.id === custom.id);
+      assert.ok(preservedCustom);
+      assert.equal(preservedCustom.name, 'Bài tự tạo giữ lại');
+    } finally {
+      reopened.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('DELETE /api/sessions/:id?dateKey honors client dateKey for streak and completedTodayIds', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sakuragym-datekey-test-'));
+    const srv = await startTestServer(path.join(tmpDir, 'datekey.db'));
+    try {
+      const boot = await apiFetch<{ sessionToken: string }>(srv.baseUrl, '/api/bootstrap?dateKey=2099-01-02');
+      const token = boot.data.sessionToken;
+
+      const s1 = await apiFetch<{ session: { id: string } }>(srv.baseUrl, '/api/sessions', {
+        method: 'POST',
+        token,
+        body: {
+          workoutTitle: 'Buổi 1',
+          durationMinutes: 10,
+          completedExercises: 1,
+          totalExercises: 1,
+          exerciseIds: ['bodyweight-squat'],
+          mood: 'Vừa sức',
+          dateKey: '2099-01-01',
+        },
+      });
+      assert.equal(s1.status, 201);
+
+      await apiFetch(srv.baseUrl, '/api/sessions', {
+        method: 'POST',
+        token,
+        body: {
+          workoutTitle: 'Buổi 2',
+          durationMinutes: 10,
+          completedExercises: 1,
+          totalExercises: 1,
+          exerciseIds: ['glute-bridge'],
+          mood: 'Nhẹ nhàng',
+          dateKey: '2099-01-02',
+        },
+      });
+
+      const del = await apiFetch<{
+        ok: boolean;
+        userState: { streakDays: number; completedTodayIds: string[] };
+      }>(srv.baseUrl, `/api/sessions/${s1.data.session.id}?dateKey=2099-01-02`, {
+        method: 'DELETE',
+        token,
+      });
+      assert.equal(del.status, 200);
+      assert.equal(del.data.userState.streakDays, 1);
+      assert.deepEqual(del.data.userState.completedTodayIds, ['glute-bridge']);
+    } finally {
+      await srv.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('generateMochiReply calls generator with filtered history and falls back to local-coach on error', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sakuragym-mochi-test-'));
+    const srv = await startTestServer(path.join(tmpDir, 'mochi.db'));
+    try {
+      const boot = await srv.instance.store.bootstrap(null, '2026-12-11');
+      const userMsg = await srv.instance.store.insertChatMessage({
+        id: 'chat_u_exclude',
+        userId: boot.user.id,
+        role: 'user',
+        text: 'Tin nhắn vừa gửi',
+        createdAt: '2026-12-11T09:00:00.000Z',
+      });
+
+      let seenPromptCount = 0;
+      const okRes = await generateMochiReply(
+        srv.instance.store,
+        boot.user.id,
+        'Mochi ơi',
+        userMsg.id,
+        '2026-12-11',
+        {
+          generateText: async ({ contents, systemInstruction }) => {
+            seenPromptCount = contents.length;
+            assert.match(systemInstruction, /Mochi/i);
+            assert.ok(!contents.some((c) => c.parts.some((p) => p.text === 'Tin nhắn vừa gửi')));
+            return '  Meo meo, bạn tập đều lắm!  ';
+          },
+        }
+      );
+      assert.equal(okRes.aiMode, 'gemini');
+      assert.equal(okRes.reply, 'Meo meo, bạn tập đều lắm!');
+      assert.ok(seenPromptCount >= 1);
+
+      const fallbackRes = await generateMochiReply(
+        srv.instance.store,
+        boot.user.id,
+        'Sửa tư thế Squat',
+        userMsg.id,
+        '2026-12-11',
+        {
+          generateText: async () => {
+            throw new Error('Upstream unavailable');
+          },
+        }
+      );
+      assert.equal(fallbackRes.aiMode, 'local-coach');
+      assert.match(fallbackRes.reply, /Squat/i);
+    } finally {
+      await srv.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('createMongoStoreFromDb bootstraps, registers, and batches createSession writes', async () => {
+    type Doc = Record<string, unknown>;
+    const tables = new Map<string, Doc[]>();
+
+    const matches = (doc: Doc, filter: Doc = {}): boolean => {
+      for (const [k, v] of Object.entries(filter)) {
+        if (k === '$or' && Array.isArray(v)) {
+          if (!v.some((sub) => matches(doc, sub as Doc))) return false;
+          continue;
+        }
+        const actual = doc[k];
+        if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date)) {
+          const ops = v as Doc;
+          if ('$in' in ops && Array.isArray(ops.$in)) {
+            if (!ops.$in.includes(actual)) return false;
+          }
+          if ('$type' in ops && ops.$type === 'string') {
+            if (typeof actual !== 'string') return false;
+          }
+          continue;
+        }
+        if (v === null) {
+          if (actual !== null && actual !== undefined) return false;
+          continue;
+        }
+        if (actual !== v) return false;
+      }
+      return true;
+    };
+
+    const getTable = (name: string): Doc[] => {
+      let arr = tables.get(name);
+      if (!arr) {
+        arr = [];
+        tables.set(name, arr);
+      }
+      return arr;
+    };
+
+    const makeCollection = (name: string) => ({
+      async createIndex() {
+        return 'ok';
+      },
+      async findOne(filter: Doc = {}) {
+        const hit = getTable(name).find((d) => matches(d, filter));
+        return hit ? { ...hit } : null;
+      },
+      find(filter: Doc = {}) {
+        let sortSpec: Record<string, 1 | -1> | null = null;
+        const cursor = {
+          sort(spec: Record<string, 1 | -1>) {
+            sortSpec = spec;
+            return cursor;
+          },
+          async toArray() {
+            const rows = getTable(name)
+              .filter((d) => matches(d, filter))
+              .map((d) => ({ ...d }));
+            if (sortSpec) {
+              const entries = Object.entries(sortSpec);
+              rows.sort((a, b) => {
+                for (const [field, dir] of entries) {
+                  const av = a[field] as string | number;
+                  const bv = b[field] as string | number;
+                  if (av < bv) return -1 * dir;
+                  if (av > bv) return 1 * dir;
+                }
+                return 0;
+              });
+            }
+            return rows;
+          },
+        };
+        return cursor;
+      },
+      async insertOne(doc: Doc) {
+        getTable(name).push({ ...doc });
+        return { insertedId: doc.id ?? '1' };
+      },
+      async insertMany(docs: Doc[]) {
+        for (const doc of docs) getTable(name).push({ ...doc });
+        return { insertedCount: docs.length };
+      },
+      async updateOne(filter: Doc, update: Doc, opts?: { upsert?: boolean }) {
+        const rows = getTable(name);
+        const existing = rows.find((d) => matches(d, filter));
+        if (existing) {
+          if (update.$set && typeof update.$set === 'object') {
+            Object.assign(existing, update.$set);
+          }
+          return { matchedCount: 1, modifiedCount: 1 };
+        }
+        if (opts?.upsert) {
+          const next: Doc = {};
+          if (update.$setOnInsert && typeof update.$setOnInsert === 'object') {
+            Object.assign(next, update.$setOnInsert);
+          }
+          if (update.$set && typeof update.$set === 'object') {
+            Object.assign(next, update.$set);
+          }
+          rows.push(next);
+          return { matchedCount: 0, upsertedCount: 1 };
+        }
+        return { matchedCount: 0, modifiedCount: 0 };
+      },
+      async findOneAndUpdate(filter: Doc, update: Doc) {
+        const existing = getTable(name).find((d) => matches(d, filter));
+        if (!existing) return null;
+        if (update.$set && typeof update.$set === 'object') {
+          Object.assign(existing, update.$set);
+        }
+        return { ...existing };
+      },
+      async updateMany(filter: Doc, update: Doc) {
+        let count = 0;
+        for (const d of getTable(name)) {
+          if (matches(d, filter) && update.$set && typeof update.$set === 'object') {
+            Object.assign(d, update.$set);
+            count += 1;
+          }
+        }
+        return { modifiedCount: count };
+      },
+      async deleteOne(filter: Doc) {
+        const rows = getTable(name);
+        const idx = rows.findIndex((d) => matches(d, filter));
+        if (idx === -1) return { deletedCount: 0 };
+        rows.splice(idx, 1);
+        return { deletedCount: 1 };
+      },
+      async deleteMany(filter: Doc) {
+        const rows = getTable(name);
+        const kept = rows.filter((d) => !matches(d, filter));
+        const deletedCount = rows.length - kept.length;
+        tables.set(name, kept);
+        return { deletedCount };
+      },
+      async bulkWrite(ops: Array<{ updateOne: { filter: Doc; update: Doc; upsert?: boolean } }>) {
+        for (const op of ops) {
+          await this.updateOne(op.updateOne.filter, op.updateOne.update, {
+            upsert: op.updateOne.upsert,
+          });
+        }
+        return { ok: 1 };
+      },
+    });
+
+    const fakeDb = {
+      collection: (name: string) => makeCollection(name),
+    } as unknown as Db;
+
+    let closed = false;
+    const store = await createMongoStoreFromDb(fakeDb, {
+      close: async () => {
+        closed = true;
+      },
+    });
+
+    try {
+      const boot = await store.bootstrap(null, '2026-12-11');
+      assert.equal(boot.exercises.length, BUILTIN_EXERCISES.length);
+      assert.equal(boot.authUser.isGuest, true);
+
+      const sessionDocs = getTable('auth_sessions');
+      assert.ok(sessionDocs[0].expires_at_date instanceof Date);
+
+      const upgraded = await store.registerOrUpgradeUser({
+        token: boot.token,
+        email: 'mongo-user@example.com',
+        password: 'password123',
+        displayName: 'Lan',
+        todayDateKey: '2026-12-11',
+      });
+      assert.equal(upgraded.authUser.isGuest, false);
+      assert.equal(upgraded.authUser.displayName, 'Lan');
+
+      const loginRes = await store.loginWithCredentials({
+        email: 'mongo-user@example.com',
+        password: 'password123',
+        todayDateKey: '2026-12-11',
+      });
+      assert.equal(loginRes.user.id, upgraded.user.id);
+
+      const created = await store.createSession(upgraded.user.id, {
+        workoutTitle: 'Buổi MongoDB',
+        durationMinutes: 20,
+        completedExercises: 2,
+        totalExercises: 2,
+        exerciseIds: ['bodyweight-squat', 'glute-bridge', 'non-existent-id'],
+        mood: 'Vừa sức',
+        dateKey: '2026-12-11',
+      });
+      assert.equal(created.userState.totalSessions, 1);
+      assert.equal(created.userState.streakDays, 1);
+      assert.deepEqual(created.userState.completedTodayIds.sort(), ['bodyweight-squat', 'glute-bridge']);
+      assert.equal(created.notifications.length, 3);
+    } finally {
+      await store.close();
+      assert.equal(closed, true);
     }
   });
 });

@@ -463,11 +463,13 @@ function createWelcomeSeedForUser(db: LocalDbState, user: LocalUserRecord): void
 function issueSession(db: LocalDbState, userId: string): string {
   const token = createRandomHex(24);
   const now = new Date();
+  const nowIso = now.toISOString();
   const expires = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+  db.authSessions = db.authSessions.filter((s) => s.expiresAt > nowIso);
   db.authSessions.push({
     token,
     userId,
-    createdAt: now.toISOString(),
+    createdAt: nowIso,
     expiresAt: expires.toISOString(),
   });
   setStoredSessionToken(token);
@@ -1361,6 +1363,11 @@ export const localBackend = {
 
     if (latestUser) {
       latestDb.chatMessages.push(mochiRecord);
+      const userMsgs = latestDb.chatMessages.filter((m) => m.userId === user.id);
+      if (userMsgs.length > 200) {
+        const dropIds = new Set(userMsgs.slice(0, userMsgs.length - 200).map((m) => m.id));
+        latestDb.chatMessages = latestDb.chatMessages.filter((m) => !dropIds.has(m.id));
+      }
       saveDb(latestDb);
     }
 

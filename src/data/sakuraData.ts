@@ -94,9 +94,6 @@ export function getTodayDateKey(now: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-export const TODAY_DATE_KEY = getTodayDateKey();
-export const TODAY_WORKOUT_TITLE = 'Thân dưới nhẹ nhàng';
-
 export const EXERCISES: Exercise[] = [
   {
     id: 'warmup-joints',

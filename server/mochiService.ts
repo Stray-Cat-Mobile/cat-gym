@@ -31,17 +31,27 @@ export function getAiMode(): AiMode {
   return isGeminiConfigured() ? 'gemini' : 'local-coach';
 }
 
+export interface MochiGenerateOptions {
+  generateText?: (params: {
+    model: string;
+    contents: Array<{ role: string; parts: Array<{ text: string }> }>;
+    systemInstruction: string;
+  }) => Promise<string | undefined>;
+}
+
 export async function generateMochiReply(
   store: AppStore,
   userId: string,
   userMessageText: string,
-  excludeMessageId?: string
+  excludeMessageId?: string,
+  todayDateKey?: string,
+  options?: MochiGenerateOptions
 ): Promise<{ reply: string; aiMode: AiMode }> {
-  const ctx = await store.getMochiContext(userId);
+  const ctx = await store.getMochiContext(userId, todayDateKey);
   const apiKey = getConfiguredGeminiKey();
   const baseUrl = getConfiguredGeminiBaseUrl();
 
-  if (!apiKey) {
+  if (!apiKey && !options?.generateText) {
     return {
       reply: buildLocalMochiReply(userMessageText, ctx),
       aiMode: 'local-coach',
@@ -49,10 +59,6 @@ export async function generateMochiReply(
   }
 
   try {
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: baseUrl ? { baseUrl } : undefined,
-    });
     const model = validateGeminiModelCandidate(process.env.GEMINI_MODEL);
     const systemInstruction = buildMochiSystemInstruction(ctx);
 
@@ -71,15 +77,25 @@ export async function generateMochiReply(
       },
     ];
 
-    const response = await ai.models.generateContent({
-      model,
-      contents,
-      config: {
-        systemInstruction,
-      },
-    });
+    let rawReply: string | undefined;
+    if (options?.generateText) {
+      rawReply = await options.generateText({ model, contents, systemInstruction });
+    } else {
+      const ai = new GoogleGenAI({
+        apiKey: apiKey!,
+        httpOptions: baseUrl ? { baseUrl } : undefined,
+      });
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction,
+        },
+      });
+      rawReply = response.text;
+    }
 
-    const reply = response.text?.trim();
+    const reply = rawReply?.trim();
     if (reply) {
       return { reply, aiMode: 'gemini' };
     }

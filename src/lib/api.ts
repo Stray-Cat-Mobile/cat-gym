@@ -1,3 +1,4 @@
+import { getTodayDateKey } from '../data/sakuraData';
 import type {
   AiMode,
   AppNotification,
@@ -190,7 +191,7 @@ export const api = {
     }
     const data = await request<AuthResponse>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ email, password, displayName }),
+      body: JSON.stringify({ email, password, displayName, dateKey: getTodayDateKey() }),
     });
     if (data.sessionToken) {
       setStoredSessionToken(data.sessionToken);
@@ -204,7 +205,7 @@ export const api = {
     }
     const data = await request<AuthResponse>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, dateKey: getTodayDateKey() }),
     });
     if (data.sessionToken) {
       setStoredSessionToken(data.sessionToken);
@@ -233,7 +234,8 @@ export const api = {
     if (shouldUseLocalBackend()) {
       return localBackend.updateProfile(patch);
     }
-    return request('/api/profile', {
+    const query = `?dateKey=${encodeURIComponent(getTodayDateKey())}`;
+    return request(`/api/profile${query}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),
     });
@@ -247,7 +249,8 @@ export const api = {
     if (shouldUseLocalBackend()) {
       return localBackend.resetJourney();
     }
-    return request('/api/profile/reset', {
+    const query = `?dateKey=${encodeURIComponent(getTodayDateKey())}`;
+    return request(`/api/profile/reset${query}`, {
       method: 'POST',
     });
   },
@@ -311,7 +314,8 @@ export const api = {
     if (shouldUseLocalBackend()) {
       return localBackend.deleteSession(sessionId);
     }
-    return request(`/api/sessions/${encodeURIComponent(sessionId)}`, {
+    const query = `?dateKey=${encodeURIComponent(getTodayDateKey())}`;
+    return request(`/api/sessions/${encodeURIComponent(sessionId)}${query}`, {
       method: 'DELETE',
     });
   },
@@ -360,7 +364,7 @@ export const api = {
     }
     return request('/api/mochi-chat', {
       method: 'POST',
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, dateKey: getTodayDateKey() }),
     });
   },
 

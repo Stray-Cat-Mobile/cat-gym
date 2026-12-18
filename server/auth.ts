@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { promisify } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Request, Response } from 'express';
 import {
@@ -7,6 +8,12 @@ import {
   insertNotification,
   type UserRow,
 } from './db.ts';
+
+const scryptAsync = promisify(crypto.scrypt) as (
+  password: string,
+  salt: string,
+  keylen: number
+) => Promise<Buffer>;
 
 export const SESSION_COOKIE_NAME = 'sakuragym_session';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -21,19 +28,19 @@ export class HttpError extends Error {
   }
 }
 
-export function hashPassword(password: string): string {
+export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${derived}`;
+  const derived = await scryptAsync(password, salt, 64);
+  return `${salt}:${derived.toString('hex')}`;
 }
 
-export function verifyPassword(password: string, storedHash: string): boolean {
+export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
   const parts = storedHash.split(':');
   if (parts.length !== 2) return false;
   const [salt, expectedHex] = parts;
   if (!salt || !expectedHex) return false;
   try {
-    const derivedBuf = crypto.scryptSync(password, salt, 64);
+    const derivedBuf = await scryptAsync(password, salt, 64);
     const expectedBuf = Buffer.from(expectedHex, 'hex');
     if (derivedBuf.length !== expectedBuf.length) return false;
     return crypto.timingSafeEqual(derivedBuf, expectedBuf);
@@ -188,7 +195,7 @@ export function validatePasswordInput(rawPassword: unknown): string {
   return rawPassword;
 }
 
-export function registerOrUpgradeUser(
+export async function registerOrUpgradeUser(
   db: DatabaseSync,
   params: {
     currentUser: UserRow | null;
@@ -196,7 +203,7 @@ export function registerOrUpgradeUser(
     password: unknown;
     displayName?: unknown;
   }
-): { user: UserRow; token: string } {
+): Promise<{ user: UserRow; token: string }> {
   const email = normalizeAndValidateEmail(params.email);
   const password = validatePasswordInput(params.password);
 
@@ -222,7 +229,7 @@ export function registerOrUpgradeUser(
     throw new HttpError(409, 'Email này đã được đăng ký. Bạn hãy thử đăng nhập nhé!');
   }
 
-  const passwordHash = hashPassword(password);
+  const passwordHash = await hashPassword(password);
   const now = new Date().toISOString();
 
   db.exec('BEGIN');
@@ -270,10 +277,10 @@ export function registerOrUpgradeUser(
   }
 }
 
-export function loginWithCredentials(
+export async function loginWithCredentials(
   db: DatabaseSync,
   params: { email: unknown; password: unknown }
-): { user: UserRow; token: string } {
+): Promise<{ user: UserRow; token: string }> {
   if (typeof params.email !== 'string' || typeof params.password !== 'string') {
     throw new HttpError(400, 'Vui lòng nhập đầy đủ email và mật khẩu.');
   }
@@ -284,7 +291,7 @@ export function loginWithCredentials(
   }
 
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as UserRow | undefined;
-  if (!user || !user.password_hash || !verifyPassword(password, user.password_hash)) {
+  if (!user || !user.password_hash || !(await verifyPassword(password, user.password_hash))) {
     throw new HttpError(401, 'Email hoặc mật khẩu chưa đúng.');
   }
 

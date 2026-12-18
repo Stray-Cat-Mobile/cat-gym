@@ -326,11 +326,9 @@ async function seedBuiltInExercises(cols: Collections): Promise<void> {
   const seededAt = '2026-01-01T00:00:00.000Z';
   const ops = BUILTIN_EXERCISES.map((ex, idx) => ({
     updateOne: {
-      filter: { id: ex.id },
+      filter: { id: ex.id, owner_id: null },
       update: {
-        $setOnInsert: {
-          id: ex.id,
-          owner_id: null,
+        $set: {
           name: ex.name,
           muscle_group: ex.group,
           group_label: ex.groupLabel,
@@ -350,8 +348,12 @@ async function seedBuiltInExercises(cols: Collections): Promise<void> {
           in_today_workout: Boolean(ex.inTodayWorkout),
           in_library: ex.inLibrary !== false,
           sort_order: idx,
+        },
+        $setOnInsert: {
+          id: ex.id,
+          owner_id: null,
           created_at: seededAt,
-        } satisfies ExerciseDoc,
+        },
       },
       upsert: true,
     },
@@ -375,7 +377,15 @@ export async function createMongoStore(
     extractDbNameFromUri(mongoUri) ||
     'sakuragym';
 
-  const db = client.db(resolvedDbName);
+  return createMongoStoreFromDb(client.db(resolvedDbName), {
+    close: () => client.close(),
+  });
+}
+
+export async function createMongoStoreFromDb(
+  db: Db,
+  options?: { close?: () => Promise<void> }
+): Promise<AppStore> {
   const cols = getCollections(db);
 
   await ensureIndexes(cols);
@@ -661,7 +671,7 @@ export async function createMongoStore(
     dbType: 'mongodb',
 
     async close() {
-      await client.close();
+      await options?.close?.();
     },
 
     async bootstrap(token, todayDateKey) {
@@ -692,7 +702,7 @@ export async function createMongoStore(
       }
 
       const resolved = await resolveByToken(params.token);
-      const passwordHash = hashPassword(password);
+      const passwordHash = await hashPassword(password);
       const now = new Date().toISOString();
 
       let userId: string;
@@ -755,7 +765,7 @@ export async function createMongoStore(
       const { email, password } = validateLoginInput(params.email, params.password);
 
       const user = await cols.users.findOne({ email }, { projection: { _id: 0 } });
-      if (!user || !user.password_hash || !verifyPassword(password, user.password_hash)) {
+      if (!user || !user.password_hash || !(await verifyPassword(password, user.password_hash))) {
         throw new HttpError(401, 'Email hoặc mật khẩu chưa đúng.');
       }
 
@@ -1229,13 +1239,14 @@ export async function createMongoStore(
       return insertChatMessageDoc(params);
     },
 
-    async getMochiContext(userId) {
+    async getMochiContext(userId, todayDateKey) {
       const user = await getUserById(userId);
       if (!user) {
         throw new HttpError(404, 'Không tìm thấy tài khoản.');
       }
+      const normalizedDate = normalizeDateKey(todayDateKey);
       const [userState, exercises, allSessions, history] = await Promise.all([
-        buildUserState(user),
+        buildUserState(user, normalizedDate),
         listExercisesForUser(user.id),
         listSessionsForUser(user.id),
         listChatMessagesForUser(user.id),

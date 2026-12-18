@@ -369,7 +369,7 @@ function initSchema(db: DatabaseSync): void {
 
 function seedBuiltInExercises(db: DatabaseSync): void {
   const insertStmt = db.prepare(`
-    INSERT OR IGNORE INTO exercises (
+    INSERT INTO exercises (
       id, owner_id, name, muscle_group, group_label, level, icon,
       summary_line, today_meta, description, sets, reps_label, rest_seconds,
       hero_image, muscle_image, target_muscles_json, steps_json, mochi_tip,
@@ -380,6 +380,26 @@ function seedBuiltInExercises(db: DatabaseSync): void {
       ?, ?, ?, ?, ?,
       ?, ?, ?
     )
+    ON CONFLICT(id) DO UPDATE SET
+      name = excluded.name,
+      muscle_group = excluded.muscle_group,
+      group_label = excluded.group_label,
+      level = excluded.level,
+      icon = excluded.icon,
+      summary_line = excluded.summary_line,
+      today_meta = excluded.today_meta,
+      description = excluded.description,
+      sets = excluded.sets,
+      reps_label = excluded.reps_label,
+      rest_seconds = excluded.rest_seconds,
+      hero_image = excluded.hero_image,
+      muscle_image = excluded.muscle_image,
+      target_muscles_json = excluded.target_muscles_json,
+      steps_json = excluded.steps_json,
+      mochi_tip = excluded.mochi_tip,
+      in_today_workout = excluded.in_today_workout,
+      in_library = excluded.in_library
+    WHERE exercises.owner_id IS NULL
   `);
 
   const seededAt = '2026-01-01T00:00:00.000Z';
