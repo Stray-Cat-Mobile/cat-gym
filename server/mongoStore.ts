@@ -61,6 +61,7 @@ interface AuthSessionDoc {
   user_id: string;
   created_at: string;
   expires_at: string;
+  expires_at_date?: Date;
 }
 
 interface ExerciseDoc {
@@ -304,6 +305,7 @@ async function ensureIndexes(cols: Collections): Promise<void> {
     ),
     cols.authSessions.createIndex({ token: 1 }, { unique: true }),
     cols.authSessions.createIndex({ user_id: 1 }),
+    cols.authSessions.createIndex({ expires_at_date: 1 }, { expireAfterSeconds: 0 }),
     cols.exercises.createIndex({ id: 1 }, { unique: true }),
     cols.exercises.createIndex({ owner_id: 1 }),
     cols.userFavorites.createIndex({ user_id: 1, exercise_id: 1 }, { unique: true }),
@@ -345,8 +347,8 @@ async function seedBuiltInExercises(cols: Collections): Promise<void> {
           target_muscles: ex.targetMuscles,
           steps: ex.steps,
           mochi_tip: ex.mochiTip,
-          in_today_workout: ex.inTodayWorkout,
-          in_library: ex.inLibrary,
+          in_today_workout: Boolean(ex.inTodayWorkout),
+          in_library: ex.inLibrary !== false,
           sort_order: idx,
           created_at: seededAt,
         } satisfies ExerciseDoc,
@@ -393,6 +395,7 @@ export async function createMongoStore(
       user_id: userId,
       created_at: now.toISOString(),
       expires_at: expiresAt.toISOString(),
+      expires_at_date: expiresAt,
     });
     return token;
   }
@@ -652,14 +655,6 @@ export async function createMongoStore(
       notifications,
       chatMessages,
     };
-  }
-
-  async function hasNotificationTitle(userId: string, title: string): Promise<boolean> {
-    const existing = await cols.notifications.findOne(
-      { user_id: userId, title },
-      { projection: { _id: 0, id: 1 } }
-    );
-    return Boolean(existing);
   }
 
   return {
@@ -1017,100 +1012,143 @@ export async function createMongoStore(
       };
       await cols.workoutSessions.insertOne(sessionDoc);
 
-      for (const exId of parsed.exerciseIds) {
-        const exists = await getExerciseForUser(exId, userId);
-        if (exists) {
-          await cols.dailyCompletions.updateOne(
-            { user_id: userId, date_key: parsed.dateKey, exercise_id: exId },
+      if (parsed.exerciseIds.length > 0) {
+        const accessibleExercises = await cols.exercises
+          .find(
             {
-              $setOnInsert: {
-                user_id: userId,
-                date_key: parsed.dateKey,
-                exercise_id: exId,
-                completed_at: now,
-              },
+              id: { $in: parsed.exerciseIds },
+              $or: [{ owner_id: null }, { owner_id: userId }],
             },
-            { upsert: true }
+            { projection: { _id: 0, id: 1 } }
+          )
+          .toArray();
+
+        if (accessibleExercises.length > 0) {
+          await cols.dailyCompletions.bulkWrite(
+            accessibleExercises.map((ex) => ({
+              updateOne: {
+                filter: { user_id: userId, date_key: parsed.dateKey, exercise_id: ex.id },
+                update: {
+                  $setOnInsert: {
+                    user_id: userId,
+                    date_key: parsed.dateKey,
+                    exercise_id: ex.id,
+                    completed_at: now,
+                  },
+                },
+                upsert: true,
+              },
+            })),
+            { ordered: false }
           );
         }
       }
 
-      await cols.users.updateOne(
+      const refreshedUser = await cols.users.findOneAndUpdate(
         { id: userId },
-        { $set: { last_workout_mood: parsed.mood, updated_at: now } }
+        { $set: { last_workout_mood: parsed.mood, updated_at: now } },
+        { returnDocument: 'after', projection: { _id: 0 } }
       );
+      if (!refreshedUser) {
+        throw new HttpError(404, 'Không tìm thấy người dùng.');
+      }
 
-      const refreshedUser = (await getUserById(userId))!;
       const intermediateState = await buildUserState(refreshedUser, parsed.dateKey);
-
-      await insertNotificationDoc({
-        id: `notif_done_${crypto.randomUUID()}`,
-        userId,
-        title: `Hoàn thành: ${parsed.workoutTitle}`,
-        body: `Tuyệt lắm ${refreshedUser.display_name}! Bạn đã hoàn thành ${parsed.completedExercises}/${parsed.totalExercises} bài tập trong ${parsed.durationMinutes} phút (${parsed.mood}).`,
-        icon: 'check_circle',
-        accent: 'blush',
-        isRead: false,
-        createdAt: now,
-      });
 
       const milestoneTime = new Date(
         Math.max(Date.now() + 1, Date.parse(now) + 1)
       ).toISOString();
 
-      if (
-        intermediateState.totalSessions === 1 &&
-        !(await hasNotificationTitle(userId, 'Hoàn thành buổi tập đầu tiên!'))
-      ) {
-        await insertNotificationDoc({
-          id: `notif_first_${crypto.randomUUID()}`,
-          userId,
+      const milestoneCandidates: Array<{
+        idPrefix: string;
+        title: string;
+        body: string;
+        icon: string;
+        accent: NotificationAccent;
+      }> = [];
+
+      if (intermediateState.totalSessions === 1) {
+        milestoneCandidates.push({
+          idPrefix: 'notif_first',
           title: 'Hoàn thành buổi tập đầu tiên!',
           body: 'Chúc mừng bạn đã mở khóa cột mốc đầu tiên cùng mèo Mochi. Cứ giữ nhịp nhẹ nhàng mỗi ngày nhé!',
           icon: 'celebration',
           accent: 'tertiary',
-          isRead: false,
-          createdAt: milestoneTime,
         });
       }
-
-      if (
-        intermediateState.streakDays >= 7 &&
-        !(await hasNotificationTitle(userId, 'Mở khóa huy hiệu: Chuỗi 7 ngày bền bỉ!'))
-      ) {
-        await insertNotificationDoc({
-          id: `notif_streak7_${crypto.randomUUID()}`,
-          userId,
+      if (intermediateState.streakDays >= 7) {
+        milestoneCandidates.push({
+          idPrefix: 'notif_streak7',
           title: 'Mở khóa huy hiệu: Chuỗi 7 ngày bền bỉ!',
           body: 'Bạn đã duy trì chuỗi 7 ngày liên tiếp rồi. Mèo Mochi tự hào về sự kiên trì của bạn lắm!',
           icon: 'local_fire_department',
           accent: 'tertiary',
-          isRead: false,
-          createdAt: milestoneTime,
         });
       }
-
-      if (
-        intermediateState.totalMinutes >= 100 &&
-        !(await hasNotificationTitle(userId, 'Cột mốc mới: 100 phút vận động!'))
-      ) {
-        await insertNotificationDoc({
-          id: `notif_100m_${crypto.randomUUID()}`,
-          userId,
+      if (intermediateState.totalMinutes >= 100) {
+        milestoneCandidates.push({
+          idPrefix: 'notif_100m',
           title: 'Cột mốc mới: 100 phút vận động!',
           body: 'Bạn đã tích lũy đủ 100 phút chăm sóc bản thân cùng SakuraGym!',
           icon: 'military_tech',
           accent: 'mist',
-          isRead: false,
-          createdAt: milestoneTime,
         });
       }
 
-      const finalUser = (await getUserById(userId))!;
+      const existingMilestoneTitles =
+        milestoneCandidates.length > 0
+          ? new Set(
+              (
+                await cols.notifications
+                  .find(
+                    {
+                      user_id: userId,
+                      title: { $in: milestoneCandidates.map((m) => m.title) },
+                    },
+                    { projection: { _id: 0, title: 1 } }
+                  )
+                  .toArray()
+              ).map((d) => d.title)
+            )
+          : new Set<string>();
+
+      const notificationDocs: NotificationDoc[] = [
+        {
+          id: `notif_done_${crypto.randomUUID()}`,
+          user_id: userId,
+          title: `Hoàn thành: ${parsed.workoutTitle}`,
+          body: `Tuyệt lắm ${refreshedUser.display_name}! Bạn đã hoàn thành ${parsed.completedExercises}/${parsed.totalExercises} bài tập trong ${parsed.durationMinutes} phút (${parsed.mood}).`,
+          icon: 'check_circle',
+          accent: 'blush',
+          is_read: false,
+          created_at: now,
+        },
+        ...milestoneCandidates
+          .filter((m) => !existingMilestoneTitles.has(m.title))
+          .map((m) => ({
+            id: `${m.idPrefix}_${crypto.randomUUID()}`,
+            user_id: userId,
+            title: m.title,
+            body: m.body,
+            icon: m.icon,
+            accent: m.accent,
+            is_read: false,
+            created_at: milestoneTime,
+          })),
+      ];
+
+      await cols.notifications.insertMany(notificationDocs);
+
+      const notifications = await listNotificationsForUser(userId);
       return {
         session: mapSessionDoc(sessionDoc),
-        userState: await buildUserState(finalUser, parsed.dateKey),
-        notifications: await listNotificationsForUser(userId),
+        userState: {
+          ...intermediateState,
+          unreadNotificationIds: notifications
+            .filter((n) => !n.isRead)
+            .map((n) => n.id),
+        },
+        notifications,
       };
     },
 

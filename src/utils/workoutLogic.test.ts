@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES, getTodayWorkoutPlan } from '../data/sakuraData';
 import {
+  buildLocalMochiReply,
+  validateGeminiBaseUrlCandidate,
+  validateGeminiKeyCandidate,
+} from './mochiShared';
+import {
   buildMonthCalendar,
   buildWeeklyRhythm,
   calculateSessionProgressPercent,
@@ -215,4 +220,29 @@ test('Dirty Dozen payload validation guards reject spoofing, shadow fields, over
     ).valid,
     false
   );
+});
+
+test('mochiShared validators reject placeholders and buildLocalMochiReply formats contextual guidance', () => {
+  assert.equal(validateGeminiKeyCandidate('MY_GEMINI_API_KEY'), null);
+  assert.equal(validateGeminiKeyCandidate('short'), null);
+  assert.equal(
+    validateGeminiKeyCandidate('AIzaSyD-TestValidGeminiKey123456'),
+    'AIzaSyD-TestValidGeminiKey123456'
+  );
+
+  assert.equal(validateGeminiBaseUrlCandidate('https://example.com/v1'), null);
+  assert.equal(validateGeminiBaseUrlCandidate('ftp://proxy.local'), null);
+  assert.equal(
+    validateGeminiBaseUrlCandidate('https://proxy.sakuragym.dev/'),
+    'https://proxy.sakuragym.dev'
+  );
+
+  const userState = getInitialUserState();
+  const reply = buildLocalMochiReply('Sửa tư thế Squat giúp mình', {
+    userState,
+    exercises: EXERCISES,
+    recentSessions: [],
+  });
+  assert.match(reply, /Squat/i);
+  assert.match(reply, new RegExp(userState.displayName));
 });

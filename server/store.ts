@@ -1,3 +1,4 @@
+import { CUSTOM_EXERCISE_LIMITS } from '../src/utils/workoutLogic.ts';
 import {
   HttpError,
   normalizeAndValidateEmail,
@@ -336,8 +337,14 @@ export interface ParsedCreateExercise {
 
 export function parseCreateExerciseInput(body: Record<string, unknown>): ParsedCreateExercise {
   const name = typeof body.name === 'string' ? body.name.trim() : '';
-  if (name.length < 1 || name.length > 80) {
-    throw new HttpError(400, 'Tên bài tập cần từ 1 đến 80 ký tự.');
+  if (
+    name.length < CUSTOM_EXERCISE_LIMITS.minNameLength ||
+    name.length > CUSTOM_EXERCISE_LIMITS.maxNameLength
+  ) {
+    throw new HttpError(
+      400,
+      `Tên bài tập cần từ ${CUSTOM_EXERCISE_LIMITS.minNameLength} đến ${CUSTOM_EXERCISE_LIMITS.maxNameLength} ký tự.`
+    );
   }
 
   if (typeof body.group !== 'string' || !VALID_GROUPS.has(body.group as MuscleGroup)) {
@@ -348,29 +355,47 @@ export function parseCreateExerciseInput(body: Record<string, unknown>): ParsedC
   if (
     typeof body.sets !== 'number' ||
     !Number.isInteger(body.sets) ||
-    body.sets < 1 ||
-    body.sets > 10
+    body.sets < CUSTOM_EXERCISE_LIMITS.minSets ||
+    body.sets > CUSTOM_EXERCISE_LIMITS.maxSets
   ) {
-    throw new HttpError(400, 'Số hiệp phải từ 1 đến 10.');
+    throw new HttpError(
+      400,
+      `Số hiệp phải từ ${CUSTOM_EXERCISE_LIMITS.minSets} đến ${CUSTOM_EXERCISE_LIMITS.maxSets}.`
+    );
   }
 
   const repsLabel = typeof body.repsLabel === 'string' ? body.repsLabel.trim() : '';
-  if (repsLabel.length < 1 || repsLabel.length > 30) {
-    throw new HttpError(400, 'Số lần / thời lượng mỗi hiệp cần từ 1 đến 30 ký tự.');
+  if (
+    repsLabel.length < CUSTOM_EXERCISE_LIMITS.minRepsLength ||
+    repsLabel.length > CUSTOM_EXERCISE_LIMITS.maxRepsLength
+  ) {
+    throw new HttpError(
+      400,
+      `Số lần / thời lượng mỗi hiệp cần từ ${CUSTOM_EXERCISE_LIMITS.minRepsLength} đến ${CUSTOM_EXERCISE_LIMITS.maxRepsLength} ký tự.`
+    );
   }
 
   if (
     typeof body.restSeconds !== 'number' ||
     !Number.isInteger(body.restSeconds) ||
-    body.restSeconds < 0 ||
-    body.restSeconds > 300
+    body.restSeconds < CUSTOM_EXERCISE_LIMITS.minRestSeconds ||
+    body.restSeconds > CUSTOM_EXERCISE_LIMITS.maxRestSeconds
   ) {
-    throw new HttpError(400, 'Thời gian nghỉ phải từ 0 đến 300 giây.');
+    throw new HttpError(
+      400,
+      `Thời gian nghỉ phải từ ${CUSTOM_EXERCISE_LIMITS.minRestSeconds} đến ${CUSTOM_EXERCISE_LIMITS.maxRestSeconds} giây.`
+    );
   }
 
   const description = typeof body.description === 'string' ? body.description.trim() : '';
-  if (description.length < 1 || description.length > 500) {
-    throw new HttpError(400, 'Mô tả bài tập cần từ 1 đến 500 ký tự.');
+  if (
+    description.length < CUSTOM_EXERCISE_LIMITS.minDescriptionLength ||
+    description.length > CUSTOM_EXERCISE_LIMITS.maxDescriptionLength
+  ) {
+    throw new HttpError(
+      400,
+      `Mô tả bài tập cần từ ${CUSTOM_EXERCISE_LIMITS.minDescriptionLength} đến ${CUSTOM_EXERCISE_LIMITS.maxDescriptionLength} ký tự.`
+    );
   }
 
   let mochiTip =
@@ -380,8 +405,11 @@ export function parseCreateExerciseInput(body: Record<string, unknown>): ParsedC
       throw new HttpError(400, 'Lời khuyên Mochi không hợp lệ.');
     }
     const trimmedTip = body.mochiTip.trim();
-    if (trimmedTip.length > 300) {
-      throw new HttpError(400, 'Lời khuyên Mochi tối đa 300 ký tự.');
+    if (trimmedTip.length > CUSTOM_EXERCISE_LIMITS.maxMochiTipLength) {
+      throw new HttpError(
+        400,
+        `Lời khuyên Mochi tối đa ${CUSTOM_EXERCISE_LIMITS.maxMochiTipLength} ký tự.`
+      );
     }
     if (trimmedTip.length > 0) {
       mochiTip = trimmedTip;

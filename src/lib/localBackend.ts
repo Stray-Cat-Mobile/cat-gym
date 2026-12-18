@@ -4,6 +4,7 @@ import {
   SAKURA_IMAGES,
 } from '../data/sakuraData';
 import type {
+  AiMode,
   AppNotification,
   AuthResponse,
   AuthUserSummary,
@@ -19,7 +20,14 @@ import type {
   UpdateProfilePayload,
   WorkoutSession,
 } from '../types/api';
-import { computeStreakDays } from '../utils/workoutLogic';
+import {
+  buildLocalMochiReply,
+  buildMochiSystemInstruction,
+  validateGeminiBaseUrlCandidate,
+  validateGeminiKeyCandidate,
+  validateGeminiModelCandidate,
+} from '../utils/mochiShared';
+import { computeStreakDays, CUSTOM_EXERCISE_LIMITS } from '../utils/workoutLogic';
 
 export const LOCAL_DB_STORAGE_KEY = 'sakuragym_local_db_v1';
 export const SESSION_TOKEN_STORAGE_KEY = 'sakuragym_session_token_v1';
@@ -114,6 +122,76 @@ const GROUP_LABEL_MAP: Record<Exclude<MuscleGroupKey, 'all'>, string> = {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+interface SakuraGymRuntimeConfig {
+  apiBaseUrl?: unknown;
+  geminiApiKey?: unknown;
+  geminiBaseUrl?: unknown;
+  geminiModel?: unknown;
+}
+
+function readImportMetaEnv(): Record<string, string | undefined> | undefined {
+  try {
+    const meta = import.meta as unknown as { env?: Record<string, string | undefined> };
+    return meta?.env;
+  } catch {
+    return undefined;
+  }
+}
+
+function readRuntimeConfig(): SakuraGymRuntimeConfig | undefined {
+  try {
+    if (typeof window !== 'undefined') {
+      const win = window as unknown as {
+        __SAKURAGYM_CONFIG__?: SakuraGymRuntimeConfig;
+      };
+      return win.__SAKURAGYM_CONFIG__;
+    }
+  } catch {
+    // Ignore global config access errors
+  }
+  return undefined;
+}
+
+export function getStandaloneGeminiKey(): string | null {
+  const env = readImportMetaEnv();
+  const runtime = readRuntimeConfig();
+  return (
+    validateGeminiKeyCandidate(runtime?.geminiApiKey) ||
+    validateGeminiKeyCandidate(env?.VITE_GEMINI_API_KEY)
+  );
+}
+
+export function getStandaloneGeminiBaseUrl(): string | null {
+  const env = readImportMetaEnv();
+  const runtime = readRuntimeConfig();
+  const candidates = [
+    runtime?.geminiBaseUrl,
+    env?.VITE_GEMINI_BASE_URL,
+    env?.VITE_GEMINI_API_URL,
+  ];
+  for (const candidate of candidates) {
+    const valid = validateGeminiBaseUrlCandidate(candidate);
+    if (valid) return valid;
+  }
+  return null;
+}
+
+function getStandaloneGeminiModel(): string {
+  const env = readImportMetaEnv();
+  const runtime = readRuntimeConfig();
+  for (const candidate of [runtime?.geminiModel, env?.VITE_GEMINI_MODEL]) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      const validated = validateGeminiModelCandidate(candidate, '');
+      if (validated) return validated;
+    }
+  }
+  return 'gemini-2.5-flash';
+}
+
+export function isStandaloneGeminiConfigured(): boolean {
+  return getStandaloneGeminiKey() !== null || getStandaloneGeminiBaseUrl() !== null;
+}
 
 const memoryStorageMap = new Map<string, string>();
 const fallbackMemoryStorage: StorageLike = {
@@ -477,123 +555,107 @@ function insertNotificationIfNew(
   });
 }
 
-function buildLocalMochiReply(
-  message: string,
+interface GeminiGenerateContentResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{
+        text?: unknown;
+      }>;
+    };
+  }>;
+}
+
+async function requestStandaloneGeminiReply(
+  userMessageText: string,
   userState: SakuraUserState,
   exercises: Exercise[],
-  recentSessions: WorkoutSession[]
-): string {
-  const q = message.toLowerCase();
-  const name = userState.displayName || 'bạn';
-  const libraryNames = exercises.filter((e) => e.inLibrary).map((e) => e.name);
-  const customExercises = exercises.filter((e) => e.isCustom);
-
-  const pickByGroup = (group: Exercise['group'], limit = 2): string =>
-    exercises
-      .filter((e) => e.group === group && e.inLibrary)
-      .slice(0, limit)
-      .map((e) => e.name)
-      .join(', ');
-
-  if (
-    q.includes('squat') ||
-    q.includes('đầu gối') ||
-    q.includes('gối') ||
-    q.includes('mông') ||
-    q.includes('đùi')
-  ) {
-    return [
-      `Meo meo, ${name} cứ yên tâm nhé! Khi tập Squat không tạ, bạn nhớ 3 điểm an toàn này:`,
-      `• Mở rộng chân bằng vai, mũi chân hơi hướng nhẹ ra ngoài và đẩy hông ra sau như đang ngồi xuống ghế.`,
-      `• Giữ đầu gối mở cùng hướng với mũi chân, không đổ chụm vào trong và không cần hạ quá sâu ngay từ đầu.`,
-      `• Nếu gối vẫn hơi mỏi, mình đổi sang ${pickByGroup('lower', 2) || 'Nâng hông cơ bản'} cực êm khớp nhé!`,
-    ].join('\n');
+  recentSessions: WorkoutSession[],
+  historyMessages: ChatMessage[]
+): Promise<string | null> {
+  if (!isStandaloneGeminiConfigured()) {
+    return null;
   }
 
-  if (
-    q.includes('10 phút') ||
-    q.includes('nhẹ nhàng') ||
-    q.includes('hôm nay') ||
-    q.includes('gợi ý') ||
-    q.includes('bài tập')
-  ) {
-    const goalHint =
-      userState.goal === 'Thư giãn cơ thể'
-        ? pickByGroup('stretch', 3)
-        : userState.goal === 'Tăng sức bền'
-          ? `${pickByGroup('lower', 2)}, ${pickByGroup('upper', 1)}`
-          : `${pickByGroup('lower', 1)}, ${pickByGroup('core', 1)}, ${pickByGroup('stretch', 1)}`;
-    const customNote =
-      customExercises.length > 0
-        ? ` Bạn cũng có bài tự tạo "${customExercises[0].name}" sẵn sàng trong thư viện đấy!`
-        : '';
-    return [
-      `Với mục tiêu "${userState.goal}" (${userState.sessionMinutes} phút/buổi), Mochi gợi ý lộ trình nhẹ nhàng cho ${name} nè:`,
-      `• 2 phút: Khởi động xoay khớp làm ấm vai, hông và cổ chân.`,
-      `• 6–8 phút: Tập chậm 2 hiệp mỗi bài với ${goalHint}.`,
-      `• 2 phút cuối: Thả lỏng nhịp thở với Tư thế Em bé thư giãn.${customNote}`,
-    ].join('\n');
-  }
+  const baseUrl =
+    getStandaloneGeminiBaseUrl() || 'https://generativelanguage.googleapis.com';
+  const apiKey = getStandaloneGeminiKey();
+  const model = getStandaloneGeminiModel();
+  const url = `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent${
+    apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''
+  }`;
 
-  if (
-    q.includes('ăn') ||
-    q.includes('dinh dưỡng') ||
-    q.includes('nước') ||
-    q.includes('uống') ||
-    q.includes('bữa')
-  ) {
-    return [
-      `Mochi mách ${name} mẹo ăn uống nhẹ nhàng trước và sau buổi tập ${userState.sessionMinutes} phút nè:`,
-      `• Trước tập 30–60 phút: Chọn món dễ tiêu như 1 quả chuối chín, vài lát táo hoặc nửa hộp sữa chua không đường.`,
-      `• Trong và sau tập: Nhấp từng ngụm nước lọc nhỏ, sau đó bổ sung đạm nhẹ (trứng, đậu hũ, ức gà hoặc sữa đậu nành) để cơ bắp phục hồi êm ái.`,
-      `• Tránh ăn quá no sát giờ tập để bụng luôn nhẹ nhõm nhé!`,
-    ].join('\n');
-  }
+  const systemInstructionText = buildMochiSystemInstruction({
+    userState,
+    exercises,
+    recentSessions,
+  });
 
-  if (
-    q.includes('lưng') ||
-    q.includes('vai') ||
-    q.includes('cổ') ||
-    q.includes('giãn') ||
-    q.includes('mỏi') ||
-    q.includes('đau')
-  ) {
-    return [
-      `Nghe thấy ${name} hơi mỏi là Mochi muốn vỗ về ngay! Bạn thử chuỗi giãn cơ dịu nhẹ này trong 5 phút nhé:`,
-      `• ${pickByGroup('core', 1) || 'Tư thế Mèo – Bò'}: Chuyển động chậm theo nhịp hít thở để thả lỏng cột sống.`,
-      `• ${pickByGroup('stretch', 2) || 'Mở vai & giãn ngực nhẹ, Tư thế Em bé thư giãn'}: Giữ mỗi tư thế 25–30 giây, không ép căng quá mức.`,
-      `Nếu có vùng nào đau nhói bất thường, bạn nhớ dừng lại và nghỉ ngơi nhé!`,
-    ].join('\n');
-  }
+  const history = historyMessages
+    .filter((m) => !m.isError && m.text.trim().length > 0)
+    .slice(-8);
 
-  if (
-    q.includes('chuỗi') ||
-    q.includes('tiến độ') ||
-    q.includes('thống kê') ||
-    q.includes('động lực') ||
-    q.includes('mệt')
-  ) {
-    if (userState.totalSessions === 0) {
-      return `Chào ${name}! Bạn sắp bắt đầu buổi tập đầu tiên cho mục tiêu "${userState.goal}" rồi đó. Chỉ cần 10–15 phút khởi động nhẹ hôm nay là đủ tạo đà cho chuỗi ngày đầu tiên cùng Mochi rồi!`;
+  const contents = [
+    ...history.map((item) => ({
+      role: item.role === 'user' ? 'user' : 'model',
+      parts: [{ text: item.text.trim().slice(0, 1000) }],
+    })),
+    {
+      role: 'user',
+      parts: [{ text: userMessageText }],
+    },
+  ];
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
+  const timeoutId = controller
+    ? setTimeout(() => {
+        controller.abort();
+      }, 20000)
+    : undefined;
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemInstructionText }],
+        },
+        contents,
+      }),
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Gemini HTTP ${response.status}`);
     }
-    const last = recentSessions[0];
-    const lastLine = last
-      ? ` Buổi gần nhất (${last.dateKey}) bạn tập "${last.workoutTitle}" với cảm nhận "${last.mood}".`
+
+    const data = (await response.json()) as GeminiGenerateContentResponse;
+    const parts = data?.candidates?.[0]?.content?.parts;
+    const reply = Array.isArray(parts)
+      ? parts
+          .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+          .join('')
+          .trim()
       : '';
-    return `Tuyệt vời lắm ${name}! Bạn đã tích lũy ${userState.totalSessions} buổi tập (${userState.totalMinutes} phút) và đang giữ chuỗi ${userState.streakDays} ngày cho mục tiêu "${userState.goal}".${lastLine} Cứ giữ nhịp đều ${userState.weeklyFrequency} buổi/tuần là cơ thể sẽ khỏe lên từng chút một!`;
+
+    if (!reply) {
+      throw new Error('Empty Gemini response');
+    }
+
+    return reply;
+  } catch (err) {
+    console.warn(
+      'Gemini fallback to local Mochi coach:',
+      err instanceof Error ? err.message : err
+    );
+    return null;
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
   }
-
-  const sampleList = libraryNames.slice(0, 3).join(', ');
-  const progressText =
-    userState.totalSessions > 0
-      ? `Bạn đang có ${userState.totalSessions} buổi tập (${userState.totalMinutes} phút, chuỗi ${userState.streakDays} ngày)`
-      : `Bạn đang hướng tới mục tiêu "${userState.goal}" (${userState.weeklyFrequency} buổi/tuần, ${userState.sessionMinutes} phút/buổi)`;
-
-  return [
-    `Meo! Mochi đã nghe rõ câu hỏi của ${name} rồi nè.`,
-    `${progressText}. Với thư viện ${exercises.length} bài tập hiện có (như ${sampleList}), mình khuyên bạn tập chậm theo nhịp thở và ưu tiên cảm giác dễ chịu ở khớp.`,
-    `Bạn muốn Mochi hướng dẫn chi tiết động tác nào trong danh sách hay lên nhanh một buổi tập ${userState.sessionMinutes} phút cho hôm nay không?`,
-  ].join('\n');
 }
 
 export const localBackend = {
@@ -601,6 +663,7 @@ export const localBackend = {
     const todayDateKey = dateKey && DATE_REGEX.test(dateKey) ? dateKey : getTodayDateKey();
     const db = loadDb();
     const { user, sessionToken } = resolveOrCreateUser(db);
+    const geminiConfigured = isStandaloneGeminiConfigured();
 
     return {
       sessionToken,
@@ -610,8 +673,8 @@ export const localBackend = {
       sessions: listSessionsForUser(db, user.id),
       notifications: listNotificationsForUser(db, user.id),
       chatMessages: listChatMessagesForUser(db, user.id),
-      aiMode: 'local-coach',
-      aiConfigured: true,
+      aiMode: geminiConfigured ? 'gemini' : 'local-coach',
+      aiConfigured: geminiConfigured,
       todayDateKey,
     };
   },
@@ -871,34 +934,55 @@ export const localBackend = {
     const repsLabel = payload.repsLabel.trim();
     const description = payload.description.trim();
 
-    if (!name || name.length > 80) {
-      throw new Error('Tên bài tập cần từ 1 đến 80 ký tự.');
+    if (
+      name.length < CUSTOM_EXERCISE_LIMITS.minNameLength ||
+      name.length > CUSTOM_EXERCISE_LIMITS.maxNameLength
+    ) {
+      throw new Error(
+        `Tên bài tập cần từ ${CUSTOM_EXERCISE_LIMITS.minNameLength} đến ${CUSTOM_EXERCISE_LIMITS.maxNameLength} ký tự.`
+      );
     }
     if (!VALID_GROUPS.has(payload.group)) {
       throw new Error('Nhóm cơ không hợp lệ.');
     }
-    if (!Number.isInteger(payload.sets) || payload.sets < 1 || payload.sets > 20) {
-      throw new Error('Số hiệp phải từ 1 đến 20.');
+    if (
+      !Number.isInteger(payload.sets) ||
+      payload.sets < CUSTOM_EXERCISE_LIMITS.minSets ||
+      payload.sets > CUSTOM_EXERCISE_LIMITS.maxSets
+    ) {
+      throw new Error(
+        `Số hiệp phải từ ${CUSTOM_EXERCISE_LIMITS.minSets} đến ${CUSTOM_EXERCISE_LIMITS.maxSets}.`
+      );
     }
-    if (!repsLabel || repsLabel.length > 40) {
+    if (
+      repsLabel.length < CUSTOM_EXERCISE_LIMITS.minRepsLength ||
+      repsLabel.length > CUSTOM_EXERCISE_LIMITS.maxRepsLength
+    ) {
       throw new Error('Số lần/thời gian mỗi hiệp không hợp lệ.');
     }
     if (
       !Number.isInteger(payload.restSeconds) ||
-      payload.restSeconds < 5 ||
-      payload.restSeconds > 300
+      payload.restSeconds < CUSTOM_EXERCISE_LIMITS.minRestSeconds ||
+      payload.restSeconds > CUSTOM_EXERCISE_LIMITS.maxRestSeconds
     ) {
-      throw new Error('Thời gian nghỉ phải từ 5 đến 300 giây.');
+      throw new Error(
+        `Thời gian nghỉ phải từ ${CUSTOM_EXERCISE_LIMITS.minRestSeconds} đến ${CUSTOM_EXERCISE_LIMITS.maxRestSeconds} giây.`
+      );
     }
-    if (!description || description.length > 500) {
-      throw new Error('Mô tả bài tập cần từ 1 đến 500 ký tự.');
+    if (
+      description.length < CUSTOM_EXERCISE_LIMITS.minDescriptionLength ||
+      description.length > CUSTOM_EXERCISE_LIMITS.maxDescriptionLength
+    ) {
+      throw new Error(
+        `Mô tả bài tập cần từ ${CUSTOM_EXERCISE_LIMITS.minDescriptionLength} đến ${CUSTOM_EXERCISE_LIMITS.maxDescriptionLength} ký tự.`
+      );
     }
 
     const db = loadDb();
     const user = requireActiveUser(db);
     const groupLabel = GROUP_LABEL_MAP[payload.group];
     const mochiTip =
-      payload.mochiTip?.trim().slice(0, 300) ||
+      payload.mochiTip?.trim().slice(0, CUSTOM_EXERCISE_LIMITS.maxMochiTipLength) ||
       'Thực hiện chậm rãi, hít thở đều và ưu tiên cảm giác dễ chịu ở khớp nhé!';
 
     const customExercise: LocalCustomExercise = {
@@ -1208,7 +1292,7 @@ export const localBackend = {
     userMessage: ChatMessage;
     mochiMessage: ChatMessage;
     reply: string;
-    aiMode: 'local-coach';
+    aiMode: AiMode;
   }> {
     const cleanText = message.trim();
     if (!cleanText || cleanText.length > 1000) {
@@ -1221,6 +1305,7 @@ export const localBackend = {
     const userState = buildUserState(db, user, todayDateKey);
     const exercises = listExercisesForUser(db, user.id);
     const recentSessions = listSessionsForUser(db, user.id).slice(0, 5);
+    const historyMessages = listChatMessagesForUser(db, user.id);
 
     const userCreatedAt = new Date().toISOString();
     const userRecord: LocalChatRecord = {
@@ -1232,9 +1317,39 @@ export const localBackend = {
       createdAt: userCreatedAt,
     };
     db.chatMessages.push(userRecord);
+    saveDb(db);
 
-    const reply = buildLocalMochiReply(cleanText, userState, exercises, recentSessions);
-    const mochiCreatedAt = new Date(Date.now() + 1).toISOString();
+    const geminiReply = await requestStandaloneGeminiReply(
+      cleanText,
+      userState,
+      exercises,
+      recentSessions,
+      historyMessages
+    );
+    const aiMode: AiMode = geminiReply ? 'gemini' : 'local-coach';
+
+    const latestDb = loadDb();
+    const activeToken = getStoredSessionToken();
+    const nowIso = new Date().toISOString();
+    const activeSession = activeToken
+      ? latestDb.authSessions.find((s) => s.token === activeToken && s.expiresAt > nowIso)
+      : null;
+    const latestUser =
+      activeSession && activeSession.userId === user.id
+        ? latestDb.users.find((u) => u.id === user.id) ?? null
+        : null;
+
+    const reply =
+      geminiReply ??
+      buildLocalMochiReply(cleanText, {
+        userState: latestUser ? buildUserState(latestDb, latestUser, getTodayDateKey()) : userState,
+        exercises: latestUser ? listExercisesForUser(latestDb, latestUser.id) : exercises,
+        recentSessions: latestUser ? listSessionsForUser(latestDb, latestUser.id).slice(0, 5) : recentSessions,
+      });
+
+    const mochiCreatedAt = new Date(
+      Math.max(Date.now(), Date.parse(userCreatedAt) + 1)
+    ).toISOString();
     const mochiRecord: LocalChatRecord = {
       id: createId('msg'),
       userId: user.id,
@@ -1243,8 +1358,11 @@ export const localBackend = {
       isError: false,
       createdAt: mochiCreatedAt,
     };
-    db.chatMessages.push(mochiRecord);
-    saveDb(db);
+
+    if (latestUser) {
+      latestDb.chatMessages.push(mochiRecord);
+      saveDb(latestDb);
+    }
 
     const { userId: _u1, ...userMessage } = userRecord;
     const { userId: _u2, ...mochiMessage } = mochiRecord;
@@ -1252,7 +1370,7 @@ export const localBackend = {
       userMessage,
       mochiMessage,
       reply,
-      aiMode: 'local-coach',
+      aiMode,
     };
   },
 

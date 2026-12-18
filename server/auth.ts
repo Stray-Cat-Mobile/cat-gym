@@ -105,39 +105,6 @@ export function createAuthSession(db: DatabaseSync, userId: string): string {
   return token;
 }
 
-export function resolveAuthenticatedUser(
-  db: DatabaseSync,
-  req: Request
-): { user: UserRow; token: string } | null {
-  const token = extractSessionToken(req);
-  if (!token) return null;
-
-  const sessionRow = db
-    .prepare('SELECT token, user_id, expires_at FROM auth_sessions WHERE token = ?')
-    .get(token) as { token: string; user_id: string; expires_at: string } | undefined;
-
-  if (!sessionRow) return null;
-  if (Date.parse(sessionRow.expires_at) <= Date.now()) {
-    db.prepare('DELETE FROM auth_sessions WHERE token = ?').run(token);
-    return null;
-  }
-
-  const user = getUserById(db, sessionRow.user_id);
-  if (!user) return null;
-  return { user, token };
-}
-
-export function requireAuthenticatedUser(
-  db: DatabaseSync,
-  req: Request
-): { user: UserRow; token: string } {
-  const resolved = resolveAuthenticatedUser(db, req);
-  if (!resolved) {
-    throw new HttpError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
-  }
-  return resolved;
-}
-
 export function seedWelcomeUserData(
   db: DatabaseSync,
   userId: string,
@@ -323,12 +290,4 @@ export function loginWithCredentials(
 
   const token = createAuthSession(db, user.id);
   return { user, token };
-}
-
-export function logoutSession(db: DatabaseSync, req: Request, res: Response): void {
-  const token = extractSessionToken(req);
-  if (token) {
-    db.prepare('DELETE FROM auth_sessions WHERE token = ?').run(token);
-  }
-  clearSessionCookie(res);
 }

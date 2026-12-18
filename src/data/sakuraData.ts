@@ -239,7 +239,7 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: 'reverse-lunge',
-    name: 'Chùng chân lùi nhẹ',
+    name: 'Bước lùi nhún nhẹ',
     group: 'lower',
     groupLabel: 'Mông & Đùi',
     level: 'Người mới',
@@ -247,7 +247,7 @@ export const EXERCISES: Exercise[] = [
     summaryLine: 'Mông & Đùi • 3 hiệp × 10 mỗi bên',
     todayMeta: '3 hiệp × 10 mỗi bên • Nghỉ 45 giây',
     description:
-      'Bước lùi một chân ra sau có kiểm soát giúp săn chắc đùi mông mà vẫn dịu nhẹ với khớp gối.',
+      'Bước lùi nhẹ nhàng giúp rèn thăng bằng, săn chắc đùi mông mà ít gây áp lực lên đầu gối trước.',
     sets: 3,
     repsLabel: '10 mỗi bên',
     restSeconds: 45,
@@ -255,44 +255,45 @@ export const EXERCISES: Exercise[] = [
     muscleImage: SAKURA_IMAGES.muscleSquat,
     targetMuscles: [
       { name: 'Cơ mông & Đùi trước', role: 'Tác động chính', isPrimary: true },
-      { name: 'Cơ giữ thăng bằng', role: 'Ổn định hông', isPrimary: false },
+      { name: 'Cơ đùi sau', role: 'Hỗ trợ ổn định', isPrimary: true },
+      { name: 'Cơ lõi', role: 'Giữ thăng bằng', isPrimary: false },
     ],
     steps: [
       {
         stepNumber: 1,
-        title: 'Đứng thẳng hai chân mở bằng hông',
+        title: 'Đứng thẳng hai chân song song',
         description:
-          'Giữ lưng thẳng tự nhiên, hai tay chống nhẹ ngang hông hoặc chắp trước ngực.',
+          'Chống nhẹ hai tay lên hông hoặc cạnh ghế để giữ thăng bằng thoải mái.',
       },
       {
         stepNumber: 2,
-        title: 'Bước chân phải lùi về sau',
+        title: 'Bước một chân ra sau',
         description:
-          'Hít vào, bước một chân ra sau và hạ nhẹ hai gối xuống góc thoải mái, gối trước thẳng hàng cổ chân.',
+          'Hít vào, bước chân phải ra sau và hạ nhẹ gối xuống vừa tầm, giữ thân trên thẳng.',
       },
       {
         stepNumber: 3,
         title: 'Thu chân về và đổi bên',
         description:
-          'Thở ra, dồn lực vào chân trước để bước về tư thế đứng ban đầu rồi đổi chân.',
+          'Thở ra, đạp gót chân trước đứng lên và thu chân sau về vị trí ban đầu.',
       },
     ],
     mochiTip:
-      'Nếu hơi mất thăng bằng, bạn có thể đặt nhẹ một tay lên thành ghế hoặc tường cho vững nhé!',
+      'Bạn có thể đặt tay tựa nhẹ vào lưng ghế trong những buổi đầu để bước lùi thật vững vàng nhé!',
     inTodayWorkout: false,
     inLibrary: true,
   },
   {
     id: 'calf-raise',
-    name: 'Nhón gót săn chắc bắp chân',
+    name: 'Nhón gót đứng tại chỗ',
     group: 'lower',
     groupLabel: 'Mông & Đùi',
     level: 'Người mới',
-    icon: 'height',
+    icon: 'sprint',
     summaryLine: 'Mông & Đùi • 3 hiệp × 15 lần',
     todayMeta: '3 hiệp × 15 lần • Nghỉ 30 giây',
     description:
-      'Động tác nhón gót đơn giản giúp bắp chân thon gọn, tăng tuần hoàn và hỗ trợ cổ chân vững vàng.',
+      'Động tác đơn giản giúp làm thon gọn bắp chân, tăng độ vững cổ chân và hỗ trợ lưu thông máu.',
     sets: 3,
     repsLabel: '15 lần',
     restSeconds: 30,
@@ -300,28 +301,31 @@ export const EXERCISES: Exercise[] = [
     muscleImage: SAKURA_IMAGES.muscleSquat,
     targetMuscles: [
       { name: 'Cơ bắp chân', role: 'Tác động chính', isPrimary: true },
-      { name: 'Cổ chân', role: 'Tăng độ ổn định', isPrimary: false },
+      { name: 'Khớp cổ chân', role: 'Tăng độ vững', isPrimary: true },
+      { name: 'Bàn chân', role: 'Hỗ trợ giữ nhịp', isPrimary: false },
     ],
     steps: [
       {
         stepNumber: 1,
-        title: 'Đứng thẳng vững vàng',
-        description: 'Hai bàn chân mở bằng hông, mũi chân hướng thẳng về phía trước.',
+        title: 'Đứng gần tường hoặc ghế',
+        description:
+          'Đứng thẳng, hai chân rộng bằng hông và đặt nhẹ đầu ngón tay lên tường để giữ cân bằng.',
       },
       {
         stepNumber: 2,
-        title: 'Nhón cao gót chân',
+        title: 'Nhón gót nâng người lên',
         description:
-          'Thở ra, từ từ nhấc gót chân lên cao hết mức thoải mái và giữ 1 giây ở đỉnh.',
+          'Thở ra, từ từ nhấc gót chân lên cao nhất có thể và siết nhẹ bắp chân trong 1 giây.',
       },
       {
         stepNumber: 3,
         title: 'Hạ gót chậm rãi',
-        description: 'Hít vào và hạ gót chân xuống sàn nhẹ nhàng, không thả rơi tự do.',
+        description:
+          'Hít vào, hạ gót chân xuống sàn có kiểm soát, không thả rơi nhanh.',
       },
     ],
     mochiTip:
-      'Chậm lại ở nhịp hạ xuống sẽ giúp bắp chân được kích hoạt êm mà hiệu quả hơn nhiều đó!',
+      'Lên nhanh 1 nhịp và hạ xuống chậm 2 nhịp sẽ giúp bắp chân săn chắc mà không bị chuột rút!',
     inTodayWorkout: false,
     inLibrary: true,
   },
@@ -420,15 +424,15 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: 'bicep-curl-light',
-    name: 'Cuốn tay trước nhẹ nhàng',
+    name: 'Cuốn tay trước tạ nhỏ',
     group: 'upper',
     groupLabel: 'Tay & Vai',
     level: 'Người mới',
-    icon: 'fitness_center',
+    icon: 'exercise',
     summaryLine: 'Tay & Vai • 3 hiệp × 12 lần',
     todayMeta: '3 hiệp × 12 lần • Nghỉ 40 giây',
     description:
-      'Động tác gập khuỷu tay với tạ nhẹ hoặc chai nước giúp cánh tay săn chắc và linh hoạt.',
+      'Làm săn chắc bắp tay trước bằng chuyển động gập khuỷu tay chậm rãi, rất dễ kiểm soát cho người mới.',
     sets: 3,
     repsLabel: '12 lần',
     restSeconds: 40,
@@ -437,69 +441,76 @@ export const EXERCISES: Exercise[] = [
     targetMuscles: [
       { name: 'Cơ tay trước', role: 'Tác động chính', isPrimary: true },
       { name: 'Cẳng tay', role: 'Hỗ trợ cầm nắm', isPrimary: false },
+      { name: 'Vai trước', role: 'Ổn định cánh tay', isPrimary: false },
     ],
     steps: [
       {
         stepNumber: 1,
-        title: 'Thả lỏng hai tay dọc thân',
-        description: 'Đứng thẳng, cầm tạ nhẹ hướng lòng bàn tay về phía trước, ép sát khuỷu tay.',
+        title: 'Thả lỏng vai, giữ khuỷu tay sát sườn',
+        description:
+          'Đứng thẳng cầm hai tạ nhỏ hoặc chai nước, lòng bàn tay hướng về phía trước.',
       },
       {
         stepNumber: 2,
-        title: 'Gập tay lên ngang vai',
-        description: 'Thở ra, cuốn nhẹ cẳng tay lên phía vai mà không đung đưa lưng.',
+        title: 'Gập khuỷu tay cuốn tạ lên',
+        description:
+          'Thở ra, nâng cẳng tay lên gần vai trong khi giữ phần bắp tay trên cố định.',
       },
       {
         stepNumber: 3,
-        title: 'Hạ tay có kiểm soát',
-        description: 'Hít vào và duỗi tay xuống chậm rãi về tư thế ban đầu.',
+        title: 'Hạ tay xuống chậm rãi',
+        description:
+          'Hít vào và duỗi tay xuống có kiểm soát để cơ tay trước làm việc trọn vẹn.',
       },
     ],
     mochiTip:
-      'Giữ khuỷu tay cố định bên sườn giúp lực đi đúng vào cơ tay mà không mỏi lưng dưới nhé!',
+      'Đừng đung đưa lưng khi nâng nhé — giữ người đứng yên sẽ giúp cánh tay thon gọn hiệu quả hơn nhiều!',
     inTodayWorkout: false,
     inLibrary: true,
   },
   {
     id: 'tricep-kickback-light',
-    name: 'Duỗi tay sau thon gọn',
+    name: 'Duỗi tay sau nhẹ nhàng',
     group: 'upper',
     groupLabel: 'Tay & Vai',
     level: 'Người mới',
     icon: 'sports_gymnastics',
-    summaryLine: 'Tay & Vai • 3 hiệp × 12 lần',
-    todayMeta: '3 hiệp × 12 lần • Nghỉ 40 giây',
+    summaryLine: 'Tay & Vai • 3 hiệp × 10 lần',
+    todayMeta: '3 hiệp × 10 lần • Nghỉ 40 giây',
     description:
-      'Tác động dịu nhẹ vào vùng mặt sau cánh tay, giúp phần bắp tay sau gọn gàng hơn mỗi ngày.',
+      'Bài tập tập trung vào vùng mặt sau cánh tay giúp tay gọn gàng và vai khỏe hơn mỗi ngày.',
     sets: 3,
-    repsLabel: '12 lần',
+    repsLabel: '10 lần',
     restSeconds: 40,
     heroImage: SAKURA_IMAGES.mochiCoach,
     muscleImage: SAKURA_IMAGES.muscleSquat,
     targetMuscles: [
       { name: 'Cơ tay sau', role: 'Tác động chính', isPrimary: true },
-      { name: 'Lưng trên', role: 'Giữ tư thế thẳng', isPrimary: false },
+      { name: 'Vai sau', role: 'Hỗ trợ ổn định', isPrimary: false },
+      { name: 'Cơ lưng giữa', role: 'Giữ tư thế thẳng', isPrimary: false },
     ],
     steps: [
       {
         stepNumber: 1,
-        title: 'Hơi gập người nhẹ từ hông',
+        title: 'Hơi gập hông giữ lưng phẳng',
         description:
-          'Gối hơi chùng, lưng thẳng, nâng khuỷu tay lên ngang thân người tạo góc 90 độ.',
+          'Gập nhẹ gối, nghiêng người về trước một chút và kéo hai khuỷu tay sát bên thân.',
       },
       {
         stepNumber: 2,
-        title: 'Duỗi cẳng tay ra sau',
-        description: 'Thở ra, duỗi thẳng cẳng tay về phía sau và siết nhẹ bắp tay sau 1 giây.',
+        title: 'Duỗi thẳng cẳng tay ra sau',
+        description:
+          'Thở ra, duỗi cẳng tay thẳng về phía sau và cảm nhận vùng tay sau siết nhẹ.',
       },
       {
         stepNumber: 3,
         title: 'Thu tay về góc vuông',
-        description: 'Hít vào, gập khuỷu tay trở lại chậm rãi rồi lặp lại.',
+        description:
+          'Hít vào, gập khuỷu tay trở lại 90 độ thật chậm mà không thả rơi.',
       },
     ],
     mochiTip:
-      'Không cần dùng tạ nặng đâu, chỉ cần giữ nhịp chậm và duỗi hết biên độ là đã rất hiệu quả rồi!',
+      'Có thể tập từng tay một với chai nước nhỏ nếu muốn giữ lưng thoải mái hơn nha!',
     inTodayWorkout: false,
     inLibrary: true,
   },
@@ -598,88 +609,93 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: 'bird-dog',
-    name: 'Chạm tay chân đối xứng (Bird-Dog)',
+    name: 'Giữ thăng bằng Tay – Chân',
     group: 'core',
     groupLabel: 'Bụng & Lưng',
     level: 'Người mới',
-    icon: 'accessibility_new',
+    icon: 'balance',
     summaryLine: 'Bụng & Lưng • 2 hiệp × 8 mỗi bên',
     todayMeta: '2 hiệp × 8 mỗi bên • Nghỉ 35 giây',
     description:
-      'Tăng cường cơ bụng sâu, cơ lưng dưới và cải thiện thăng bằng cột sống nhẹ nhàng trên thảm.',
+      'Động tác duỗi tay chân đối xứng trên thảm giúp tăng cường cơ lõi sâu và bảo vệ cột sống thắt lưng.',
     sets: 2,
     repsLabel: '8 mỗi bên',
     restSeconds: 35,
     heroImage: SAKURA_IMAGES.mochiCoach,
     muscleImage: SAKURA_IMAGES.muscleSquat,
     targetMuscles: [
-      { name: 'Cơ lõi sâu & Lưng dưới', role: 'Tác động chính', isPrimary: true },
-      { name: 'Vai & Mông', role: 'Giữ cân bằng', isPrimary: false },
+      { name: 'Cơ lõi sâu', role: 'Tác động chính', isPrimary: true },
+      { name: 'Cơ lưng dưới & Mông', role: 'Ổn định cột sống', isPrimary: true },
+      { name: 'Cơ vai', role: 'Giữ trụ vững', isPrimary: false },
     ],
     steps: [
       {
         stepNumber: 1,
-        title: 'Chuẩn bị tư thế cái bàn',
-        description: 'Chống hai tay dưới vai và hai gối dưới hông, giữ cổ thẳng hàng cột sống.',
+        title: 'Vào tư thế chống bốn điểm',
+        description:
+          'Hai tay đặt dưới vai, hai gối đặt dưới hông, giữ bụng hơi thu nhẹ để lưng không võng.',
       },
       {
         stepNumber: 2,
         title: 'Duỗi tay trái và chân phải',
         description:
-          'Thở ra, vươn thẳng tay trái về trước đồng thời duỗi chân phải ra sau song song mặt sàn.',
+          'Thở ra chậm, vươn tay trái về trước và duỗi chân phải ra sau song song mặt sàn.',
       },
       {
         stepNumber: 3,
-        title: 'Thu về êm ái và đổi bên',
-        description: 'Hít vào, thu tay chân về nhẹ nhàng không xoay lệch hông rồi đổi bên.',
+        title: 'Giữ 2 giây rồi đổi bên',
+        description:
+          'Hít vào, thu tay chân về nhẹ nhàng rồi lặp lại với tay phải và chân trái.',
       },
     ],
     mochiTip:
-      'Đừng nâng chân quá cao làm võng lưng — chỉ cần vươn dài thẳng ngang hông là đẹp nhất!',
+      'Không cần nâng chân quá cao đâu — chỉ cần thẳng ngang thân người và giữ hông cân bằng là đẹp nhất!',
     inTodayWorkout: false,
     inLibrary: true,
   },
   {
     id: 'dead-bug',
-    name: 'Giữ bụng thăng bằng (Dead-Bug)',
+    name: 'Đạp chân chậm trên thảm',
     group: 'core',
     groupLabel: 'Bụng & Lưng',
     level: 'Người mới',
-    icon: 'self_improvement',
-    summaryLine: 'Bụng & Lưng • 2 hiệp × 8 mỗi bên',
-    todayMeta: '2 hiệp × 8 mỗi bên • Nghỉ 35 giây',
+    icon: 'accessibility_new',
+    summaryLine: 'Bụng & Lưng • 2 hiệp × 10 nhịp',
+    todayMeta: '2 hiệp × 10 nhịp • Nghỉ 35 giây',
     description:
-      'Bài tập nằm ngửa bảo vệ lưng dưới tuyệt đối, kích hoạt cơ bụng sâu an toàn cho người mới.',
+      'Bài tập nằm ngửa cực kỳ êm lưng giúp làm khỏe vùng bụng dưới mà cổ và vai được nghỉ ngơi hoàn toàn.',
     sets: 2,
-    repsLabel: '8 mỗi bên',
+    repsLabel: '10 nhịp',
     restSeconds: 35,
     heroImage: SAKURA_IMAGES.mochiSquat,
     muscleImage: SAKURA_IMAGES.muscleSquat,
     targetMuscles: [
-      { name: 'Cơ bụng sâu', role: 'Tác động chính', isPrimary: true },
-      { name: 'Lưng dưới', role: 'Áp sát thảm an toàn', isPrimary: false },
+      { name: 'Cơ bụng dưới', role: 'Tác động chính', isPrimary: true },
+      { name: 'Cơ lõi ngang', role: 'Ổn định thắt lưng', isPrimary: true },
+      { name: 'Cơ gấp hông', role: 'Phối hợp nhịp nhàng', isPrimary: false },
     ],
     steps: [
       {
         stepNumber: 1,
-        title: 'Nằm ngửa nâng tay và gối',
+        title: 'Nằm ngửa nâng gối 90 độ',
         description:
-          'Áp nhẹ thắt lưng xuống thảm, đưa hai tay thẳng lên trần và gập gối góc 90 độ.',
+          'Áp nhẹ thắt lưng xuống thảm, đưa hai tay hướng trần và gập hai gối vuông góc trên không.',
       },
       {
         stepNumber: 2,
-        title: 'Hạ tay và chân đối bên',
+        title: 'Duỗi một chân xuống chậm rãi',
         description:
-          'Thở ra, hạ chậm tay phải qua đầu và duỗi chân trái gần sát sàn mà lưng vẫn áp thảm.',
+          'Thở ra, từ từ hạ thấp một chân gần chạm sàn (không chạm hẳn) trong khi tay đối diện hạ nhẹ qua đầu.',
       },
       {
         stepNumber: 3,
-        title: 'Đưa về giữa rồi đổi bên',
-        description: 'Hít vào thu về vị trí ban đầu và lặp lại với bên còn lại.',
+        title: 'Thu về và đổi bên',
+        description:
+          'Hít vào đưa tay chân về vị trí ban đầu, giữ lưng dưới luôn êm ái trên thảm.',
       },
     ],
     mochiTip:
-      'Nếu lưng dưới hơi nhấc khỏi thảm, bạn chỉ cần hạ chân cao hơn một chút là an toàn ngay!',
+      'Nếu cảm thấy lưng dưới bị nhấc lên khỏi thảm, bạn chỉ cần hạ chân ở góc cao hơn một chút là an toàn tuyệt đối!',
     inTodayWorkout: false,
     inLibrary: true,
   },
@@ -736,123 +752,135 @@ export const EXERCISES: Exercise[] = [
     group: 'stretch',
     groupLabel: 'Giãn cơ',
     level: 'Người mới',
-    icon: 'spa',
+    icon: 'self_improvement',
     summaryLine: 'Giãn cơ • 2 hiệp × 30 giây',
-    todayMeta: '2 hiệp × 30 giây • Thả lỏng lưng',
+    todayMeta: '2 hiệp × 30 giây • Thả lỏng',
     description:
-      'Tư thế nghỉ ngơi kinh điển giúp thả lỏng lưng dưới, vai gáy và làm dịu nhịp tim sau tập.',
+      'Tư thế nghỉ ngơi dịu dàng giúp kéo giãn nhẹ vùng lưng dưới, vai và làm dịu nhịp tim sau buổi tập.',
     sets: 2,
     repsLabel: '30 giây',
     restSeconds: 15,
     heroImage: SAKURA_IMAGES.mochiCelebrate,
     muscleImage: SAKURA_IMAGES.muscleSquat,
     targetMuscles: [
-      { name: 'Lưng dưới & Hông', role: 'Thư giãn sâu', isPrimary: true },
-      { name: 'Vai & Cổ', role: 'Giải tỏa căng thẳng', isPrimary: false },
+      { name: 'Lưng dưới & Hông', role: 'Thả lỏng nhẹ nhàng', isPrimary: true },
+      { name: 'Cơ vai & Lưng trên', role: 'Kéo giãn dịu êm', isPrimary: true },
+      { name: 'Hơi thở', role: 'Làm dịu nhịp tim', isPrimary: false },
     ],
     steps: [
       {
         stepNumber: 1,
-        title: 'Quỳ gối mở nhẹ sang hai bên',
-        description: 'Ngồi trên gót chân, hai ngón chân cái chạm nhau tự nhiên.',
+        title: 'Quỳ nhẹ trên thảm',
+        description:
+          'Ngồi gập gối thoải mái, hai ngón chân cái chạm nhau và mở rộng nhẹ hai đầu gối.',
       },
       {
         stepNumber: 2,
-        title: 'Vươn dài hai tay về trước',
-        description: 'Thở ra, hạ trán chạm nhẹ xuống thảm và duỗi dài cánh tay về phía trước.',
+        title: 'Vươn tay thả trán xuống thảm',
+        description:
+          'Thở ra, trượt hai bàn tay về phía trước và hạ nhẹ trán xuống thảm hoặc gối mềm.',
       },
       {
         stepNumber: 3,
-        title: 'Hít thở sâu thả lỏng toàn thân',
-        description: 'Giữ 30 giây, cảm nhận lưng dưới và vai mềm ra theo từng nhịp thở.',
+        title: 'Hít thở sâu 5 nhịp chậm',
+        description:
+          'Cảm nhận phần lưng mở rộng theo từng nhịp hít vào và buông lỏng hoàn toàn khi thở ra.',
       },
     ],
     mochiTip:
-      'Bạn có thể đặt thêm chiếc gối mỏng dưới trán hoặc giữa bắp chân nếu thấy căng gối nhé!',
+      'Đây là tư thế Mochi hay nằm cuộn tròn nhất sau khi tập xong — bạn cứ nhắm mắt thư giãn thật sâu nhé!',
     inTodayWorkout: false,
     inLibrary: true,
   },
   {
     id: 'hip-opener',
-    name: 'Mở khớp hông cánh bướm',
+    name: 'Mở khớp hông dịu nhẹ',
     group: 'stretch',
     groupLabel: 'Giãn cơ',
     level: 'Người mới',
-    icon: 'filter_vintage',
+    icon: 'spa',
     summaryLine: 'Giãn cơ • 2 hiệp × 30 giây',
-    todayMeta: '2 hiệp × 30 giây • Giải mỏi hông',
+    todayMeta: '2 hiệp × 30 giây • Linh hoạt',
     description:
-      'Giúp khớp hông và đùi trong bớt căng cứng, đặc biệt dễ chịu cho người ngồi làm việc nhiều.',
+      'Giúp giải tỏa cảm giác cứng hông do ngồi làm việc nhiều, mang lại sự nhẹ nhõm cho vùng chậu.',
     sets: 2,
     repsLabel: '30 giây',
     restSeconds: 15,
     heroImage: SAKURA_IMAGES.mochiCelebrate,
     muscleImage: SAKURA_IMAGES.muscleSquat,
     targetMuscles: [
-      { name: 'Khớp hông & Đùi trong', role: 'Giãn dịu nhẹ', isPrimary: true },
-      { name: 'Lưng dưới', role: 'Giảm áp lực ngồi lâu', isPrimary: false },
+      { name: 'Cơ gập hông & Đùi trong', role: 'Mở rộng linh hoạt', isPrimary: true },
+      { name: 'Vùng thắt lưng', role: 'Giảm căng cứng', isPrimary: false },
+      { name: 'Cơ mông', role: 'Thư giãn nhẹ', isPrimary: false },
     ],
     steps: [
       {
         stepNumber: 1,
         title: 'Ngồi áp hai lòng bàn chân vào nhau',
-        description: 'Ngồi thẳng lưng trên thảm, gập hai gối mở sang hai bên như cánh bướm.',
+        description:
+          'Ngồi thẳng trên thảm, gập hai gối mở sang hai bên như hình cánh bướm.',
       },
       {
         stepNumber: 2,
-        title: 'Giữ cổ chân và thả lỏng vai',
-        description: 'Hai tay đặt nhẹ lên cổ chân, hạ thấp vai và giữ cột sống vươn dài.',
+        title: 'Giữ lưng thẳng và thả lỏng gối',
+        description:
+          'Đặt tay nhẹ lên cổ chân, hít sâu và để hai đầu gối hạ xuống tự nhiên theo trọng lực.',
       },
       {
         stepNumber: 3,
-        title: 'Thở đều và vươn nhẹ người',
-        description: 'Có thể hơi nghiêng nhẹ người về trước nếu thoải mái và giữ 30 giây.',
+        title: 'Nghiêng nhẹ người về trước',
+        description:
+          'Thở ra và gập người nhẹ từ hông khoảng vài centimet để cảm nhận độ giãn êm ái.',
       },
     ],
     mochiTip:
-      'Không cần ấn đầu gối chạm sàn đâu — để trọng lực tự nhiên thả lỏng khớp hông là đủ rồi!',
+      'Tuyệt đối không dùng tay ấn mạnh đầu gối xuống nhé — cứ để cơ thể mở dần theo nhịp thở!',
     inTodayWorkout: false,
     inLibrary: true,
   },
   {
     id: 'shoulder-chest-stretch',
-    name: 'Mở vai & giãn ngực nhẹ',
+    name: 'Mở vai và lồng ngực',
     group: 'stretch',
     groupLabel: 'Giãn cơ',
     level: 'Người mới',
-    icon: 'self_improvement',
-    summaryLine: 'Giãn cơ • 2 hiệp × 30 giây',
-    todayMeta: '2 hiệp × 30 giây • Thư giãn vai gáy',
+    icon: 'accessibility_new',
+    summaryLine: 'Giãn cơ • 2 hiệp × 25 giây',
+    todayMeta: '2 hiệp × 25 giây • Giảm mỏi vai gáy',
     description:
-      'Kéo giãn vùng ngực trước và vai giúp cải thiện dáng đứng và giảm mỏi cổ vai gáy.',
+      'Cực kỳ phù hợp sau một ngày ngồi máy tính, giúp mở rộng ngực, cải thiện dáng đứng và giảm mỏi cổ vai.',
     sets: 2,
-    repsLabel: '30 giây',
+    repsLabel: '25 giây',
     restSeconds: 15,
     heroImage: SAKURA_IMAGES.mochiCoach,
     muscleImage: SAKURA_IMAGES.muscleSquat,
     targetMuscles: [
-      { name: 'Cơ ngực & Vai trước', role: 'Mở rộng dịu nhẹ', isPrimary: true },
-      { name: 'Cổ & Gáy', role: 'Giảm gù mỏi', isPrimary: false },
+      { name: 'Cơ ngực & Vai trước', role: 'Kéo giãn nhẹ', isPrimary: true },
+      { name: 'Cổ vai gáy', role: 'Giảm căng cứng', isPrimary: true },
+      { name: 'Lưng trên', role: 'Cải thiện tư thế', isPrimary: false },
     ],
     steps: [
       {
         stepNumber: 1,
-        title: 'Đan nhẹ hai tay sau lưng',
-        description: 'Đứng hoặc ngồi thẳng lưng, đưa hai tay ra sau và nắm nhẹ lấy nhau.',
+        title: 'Đứng hoặc ngồi thẳng lưng',
+        description:
+          'Đưa hai tay ra sau lưng và đan nhẹ các ngón tay lại (hoặc giữ hai đầu khăn nhỏ).',
       },
       {
         stepNumber: 2,
-        title: 'Mở rộng lồng ngực',
-        description: 'Hít vào, kéo nhẹ vai ra sau và xuống dưới để mở căng vùng ngực trước.',
+        title: 'Kéo nhẹ vai ra sau và mở ngực',
+        description:
+          'Hít vào sâu, hạ hai vai xuống xa khỏi tai và ưỡn nhẹ lồng ngực về phía trước.',
       },
       {
         stepNumber: 3,
-        title: 'Giữ và thở chậm',
-        description: 'Giữ tư thế trong 30 giây, thở ra nhẹ nhàng và thả lỏng cánh tay.',
+        title: 'Giữ tư thế và thở chậm',
+        description:
+          'Giữ 25 giây với hơi thở đều, sau đó thả tay ra và lắc nhẹ cổ tay thư giãn.',
       },
     ],
     mochiTip:
-      'Mỗi khi ngồi máy tính lâu, làm động tác này 30 giây sẽ thấy vai nhẹ hẳn đi luôn đó!',
+      'Nếu tay chưa đan tới nhau được, bạn cầm một chiếc khăn mềm hoặc dây buộc là làm được ngay rất êm ái!',
     inTodayWorkout: false,
     inLibrary: true,
   },
