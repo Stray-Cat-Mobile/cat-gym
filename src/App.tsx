@@ -192,6 +192,25 @@ function SakuraGymApp() {
     };
   }, [applyBootstrap, showToast]);
 
+  // Refresh todayDateKey if app stays open or suspended across midnight
+  useEffect(() => {
+    const syncTodayDate = () => {
+      const latest = getTodayDateKey();
+      setTodayDateKey((prev) => (prev === latest ? prev : latest));
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncTodayDate();
+      }
+    };
+    window.addEventListener('focus', syncTodayDate);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('focus', syncTodayDate);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
   // Onboarding handlers
   const handleCompleteOnboarding = useCallback(
     (displayName: string, goal: GoalOption, weeklyFrequency: number) => {

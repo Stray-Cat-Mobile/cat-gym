@@ -29,6 +29,20 @@ export interface WeeklyRhythmDay {
 
 export const TIMER_RING_CIRCUMFERENCE = 326.73;
 
+export const CUSTOM_EXERCISE_LIMITS = {
+  minNameLength: 2,
+  maxNameLength: 80,
+  minSets: 1,
+  maxSets: 10,
+  minRepsLength: 1,
+  maxRepsLength: 30,
+  minRestSeconds: 5,
+  maxRestSeconds: 300,
+  minDescriptionLength: 5,
+  maxDescriptionLength: 300,
+  maxMochiTipLength: 200,
+} as const;
+
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 function parseDateKeyToUtc(dateKey: string): Date {

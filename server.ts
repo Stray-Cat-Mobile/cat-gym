@@ -26,17 +26,69 @@ export interface SakuraAsyncAppInstance {
   close: () => Promise<void>;
 }
 
+function getConfiguredAppOrigins(): Set<string> {
+  const allowed = new Set<string>();
+  const addUrlOrigin = (raw: string | undefined) => {
+    if (!raw) return;
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.origin && parsed.origin !== 'null') {
+        allowed.add(parsed.origin.toLowerCase());
+      }
+    } catch {
+      // Ignore malformed origin URLs
+    }
+  };
+
+  addUrlOrigin(process.env.APP_URL);
+  const extra = process.env.CORS_ALLOWED_ORIGINS;
+  if (extra) {
+    for (const part of extra.split(',')) {
+      addUrlOrigin(part);
+    }
+  }
+  return allowed;
+}
+
+export function isAllowedCorsOrigin(origin: string): boolean {
+  const normalized = origin.trim().toLowerCase();
+  if (!normalized) return false;
+  if (normalized.startsWith('sakuragym://') || normalized.startsWith('capacitor://')) {
+    return true;
+  }
+  try {
+    const parsed = new URL(normalized);
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return getConfiguredAppOrigins().has(normalized);
+}
+
 function buildExpressApp(store: AppStore): Express {
   const app = express();
 
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     const origin = req.headers.origin;
     if (origin) {
+      if (!isAllowedCorsOrigin(origin)) {
+        if (req.method === 'OPTIONS') {
+          res.status(403).end();
+          return;
+        }
+        next();
+        return;
+      }
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Credentials', 'true');
-    } else {
-      res.setHeader('Access-Control-Allow-Origin', '*');
     }
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');

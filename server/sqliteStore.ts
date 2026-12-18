@@ -91,6 +91,7 @@ export function createSqliteStore(dbPath?: string): AppStore & { db: DatabaseSyn
 
     async bootstrap(token, todayDateKey) {
       const normalizedDate = normalizeDateKey(todayDateKey);
+      db.prepare('DELETE FROM auth_sessions WHERE expires_at <= ?').run(new Date().toISOString());
       const resolved = resolveByToken(db, token);
       const { user, token: activeToken } = resolved ?? provisionGuestUser(db);
       return buildAuthBundle(db, user, activeToken, normalizedDate);
@@ -114,6 +115,7 @@ export function createSqliteStore(dbPath?: string): AppStore & { db: DatabaseSyn
 
     async loginWithCredentials(params) {
       const normalizedDate = normalizeDateKey(params.todayDateKey);
+      db.prepare('DELETE FROM auth_sessions WHERE expires_at <= ?').run(new Date().toISOString());
       const { user, token } = loginWithCredentialsDb(db, {
         email: params.email,
         password: params.password,

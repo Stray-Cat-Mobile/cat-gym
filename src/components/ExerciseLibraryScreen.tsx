@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { MUSCLE_GROUPS } from '../data/sakuraData';
 import type { CreateExercisePayload, Exercise, MuscleGroupKey } from '../types/api';
-import { filterLibraryExercises } from '../utils/workoutLogic';
+import { CUSTOM_EXERCISE_LIMITS, filterLibraryExercises } from '../utils/workoutLogic';
 import { MaterialIcon } from './SakuraMedia';
 
 interface ExerciseLibraryScreenProps {
@@ -90,24 +90,55 @@ export function ExerciseLibraryScreen({
     const trimmedDesc = description.trim();
     const trimmedTip = mochiTip.trim();
 
-    if (trimmedName.length < 2) {
-      setFormError('Vui lòng nhập tên bài tập (ít nhất 2 ký tự).');
+    if (
+      trimmedName.length < CUSTOM_EXERCISE_LIMITS.minNameLength ||
+      trimmedName.length > CUSTOM_EXERCISE_LIMITS.maxNameLength
+    ) {
+      setFormError(
+        `Tên bài tập cần từ ${CUSTOM_EXERCISE_LIMITS.minNameLength} đến ${CUSTOM_EXERCISE_LIMITS.maxNameLength} ký tự.`
+      );
       return;
     }
-    if (!Number.isInteger(sets) || sets < 1 || sets > 12) {
-      setFormError('Số hiệp nên nằm trong khoảng từ 1 đến 12.');
+    if (
+      !Number.isInteger(sets) ||
+      sets < CUSTOM_EXERCISE_LIMITS.minSets ||
+      sets > CUSTOM_EXERCISE_LIMITS.maxSets
+    ) {
+      setFormError(
+        `Số hiệp phải từ ${CUSTOM_EXERCISE_LIMITS.minSets} đến ${CUSTOM_EXERCISE_LIMITS.maxSets}.`
+      );
       return;
     }
-    if (!trimmedReps) {
-      setFormError('Vui lòng nhập số lần hoặc thời gian mỗi hiệp (vd: 12 lần).');
+    if (
+      trimmedReps.length < CUSTOM_EXERCISE_LIMITS.minRepsLength ||
+      trimmedReps.length > CUSTOM_EXERCISE_LIMITS.maxRepsLength
+    ) {
+      setFormError(
+        `Số lần / thời lượng mỗi hiệp cần từ ${CUSTOM_EXERCISE_LIMITS.minRepsLength} đến ${CUSTOM_EXERCISE_LIMITS.maxRepsLength} ký tự.`
+      );
       return;
     }
-    if (!Number.isInteger(restSeconds) || restSeconds < 5 || restSeconds > 300) {
-      setFormError('Thời gian nghỉ nên từ 5 đến 300 giây.');
+    if (
+      !Number.isInteger(restSeconds) ||
+      restSeconds < CUSTOM_EXERCISE_LIMITS.minRestSeconds ||
+      restSeconds > CUSTOM_EXERCISE_LIMITS.maxRestSeconds
+    ) {
+      setFormError(
+        `Thời gian nghỉ phải từ ${CUSTOM_EXERCISE_LIMITS.minRestSeconds} đến ${CUSTOM_EXERCISE_LIMITS.maxRestSeconds} giây.`
+      );
       return;
     }
-    if (trimmedDesc.length < 5) {
-      setFormError('Vui lòng nhập mô tả ngắn cho bài tập.');
+    if (
+      trimmedDesc.length < CUSTOM_EXERCISE_LIMITS.minDescriptionLength ||
+      trimmedDesc.length > CUSTOM_EXERCISE_LIMITS.maxDescriptionLength
+    ) {
+      setFormError(
+        `Mô tả bài tập cần từ ${CUSTOM_EXERCISE_LIMITS.minDescriptionLength} đến ${CUSTOM_EXERCISE_LIMITS.maxDescriptionLength} ký tự.`
+      );
+      return;
+    }
+    if (trimmedTip.length > CUSTOM_EXERCISE_LIMITS.maxMochiTipLength) {
+      setFormError(`Lời khuyên Mochi tối đa ${CUSTOM_EXERCISE_LIMITS.maxMochiTipLength} ký tự.`);
       return;
     }
 
@@ -197,7 +228,7 @@ export function ExerciseLibraryScreen({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ví dụ: Đá chân sau nhẹ"
-                  maxLength={80}
+                  maxLength={CUSTOM_EXERCISE_LIMITS.maxNameLength}
                   disabled={isCreating}
                   className="min-h-[42px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
                 />
@@ -231,8 +262,8 @@ export function ExerciseLibraryScreen({
                 <input
                   id="custom-ex-sets"
                   type="number"
-                  min={1}
-                  max={12}
+                  min={CUSTOM_EXERCISE_LIMITS.minSets}
+                  max={CUSTOM_EXERCISE_LIMITS.maxSets}
                   value={sets}
                   onChange={(e) => setSets(Number(e.target.value))}
                   disabled={isCreating}
@@ -250,7 +281,7 @@ export function ExerciseLibraryScreen({
                   value={repsLabel}
                   onChange={(e) => setRepsLabel(e.target.value)}
                   placeholder="12 lần"
-                  maxLength={32}
+                  maxLength={CUSTOM_EXERCISE_LIMITS.maxRepsLength}
                   disabled={isCreating}
                   className="min-h-[42px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
                 />
@@ -263,8 +294,8 @@ export function ExerciseLibraryScreen({
                 <input
                   id="custom-ex-rest"
                   type="number"
-                  min={5}
-                  max={300}
+                  min={CUSTOM_EXERCISE_LIMITS.minRestSeconds}
+                  max={CUSTOM_EXERCISE_LIMITS.maxRestSeconds}
                   value={restSeconds}
                   onChange={(e) => setRestSeconds(Number(e.target.value))}
                   disabled={isCreating}
@@ -283,7 +314,7 @@ export function ExerciseLibraryScreen({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Mô tả ngắn cách thực hiện và cảm nhận cơ..."
-                maxLength={300}
+                maxLength={CUSTOM_EXERCISE_LIMITS.maxDescriptionLength}
                 disabled={isCreating}
                 className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
               />
@@ -299,7 +330,7 @@ export function ExerciseLibraryScreen({
                 value={mochiTip}
                 onChange={(e) => setMochiTip(e.target.value)}
                 placeholder="Ghi chú giữ nhịp thở đều hoặc lưu ý khớp..."
-                maxLength={200}
+                maxLength={CUSTOM_EXERCISE_LIMITS.maxMochiTipLength}
                 disabled={isCreating}
                 className="min-h-[42px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
               />

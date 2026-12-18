@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after, describe } from 'node:test';
 import { createApp, createAppAsync, type SakuraAppInstance } from '../server.ts';
+import { EXERCISES } from '../src/data/sakuraData.ts';
+import { BUILTIN_EXERCISES } from './db.ts';
 import { getConfiguredGeminiBaseUrl, getConfiguredGeminiKey, getAiMode, isGeminiConfigured } from './mochiService.ts';
 import { getConfiguredMongoUri } from './mongoStore.ts';
 
@@ -777,5 +779,66 @@ describe('Environment configuration, async fallback, and CORS', () => {
         }
       }
     );
+  });
+
+  test('CORS rejects disallowed origins on OPTIONS preflight and omits credential headers on GET', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sakuragym-cors-test-'));
+    const srv = await startTestServer(path.join(tmpDir, 'cors.db'));
+    try {
+      const preflight = await fetch(`${srv.baseUrl}/api/health`, {
+        method: 'OPTIONS',
+        headers: {
+          Origin: 'https://evil.attacker',
+          'Access-Control-Request-Method': 'POST',
+        },
+      });
+      assert.equal(preflight.status, 403);
+      assert.equal(preflight.headers.get('access-control-allow-origin'), null);
+      assert.equal(preflight.headers.get('access-control-allow-credentials'), null);
+
+      const getRes = await fetch(`${srv.baseUrl}/api/health`, {
+        method: 'GET',
+        headers: {
+          Origin: 'https://evil.attacker',
+        },
+      });
+      assert.equal(getRes.status, 200);
+      assert.equal(getRes.headers.get('access-control-allow-origin'), null);
+      assert.equal(getRes.headers.get('access-control-allow-credentials'), null);
+    } finally {
+      await srv.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('server BUILTIN_EXERCISES stays identical to frontend EXERCISES', () => {
+    assert.deepEqual(BUILTIN_EXERCISES, EXERCISES);
+  });
+
+  test('POST /api/exercises rejects sets exceeding CUSTOM_EXERCISE_LIMITS.maxSets', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sakuragym-ex-limit-test-'));
+    const srv = await startTestServer(path.join(tmpDir, 'limits.db'));
+    try {
+      const boot = await apiFetch<{ sessionToken: string }>(srv.baseUrl, '/api/bootstrap');
+      assert.equal(boot.status, 200);
+
+      const res = await apiFetch<{ error: string }>(srv.baseUrl, '/api/exercises', {
+        method: 'POST',
+        token: boot.data.sessionToken,
+        body: {
+          name: 'Bài tập kiểm tra',
+          group: 'core',
+          sets: 11,
+          repsLabel: '10 lần',
+          restSeconds: 30,
+          description: 'Mô tả bài tập hợp lệ để kiểm tra giới hạn số hiệp.',
+        },
+      });
+      assert.equal(res.status, 400);
+      assert.match(res.data.error, /1 đến 10/);
+    } finally {
+      await srv.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

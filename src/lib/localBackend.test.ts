@@ -382,3 +382,82 @@ test('localBackend.sendChatMessage falls back to local-coach when Gemini fetch f
     setLocalBackendStorage(null);
   }
 });
+
+test('localBackend.createExercise enforces CUSTOM_EXERCISE_LIMITS parity', async () => {
+  const diskBacking = new Map<string, string>();
+  setLocalBackendStorage(createPersistentMockStorage(diskBacking));
+
+  try {
+    await localBackend.bootstrap('2026-12-11');
+    await assert.rejects(
+      () =>
+        localBackend.createExercise({
+          name: 'Bài tập kiểm tra',
+          group: 'core',
+          sets: 11,
+          repsLabel: '10 lần',
+          restSeconds: 30,
+          description: 'Mô tả bài tập hợp lệ để kiểm tra giới hạn số hiệp.',
+        }),
+      /1 đến 10/
+    );
+  } finally {
+    setLocalBackendStorage(null);
+  }
+});
+
+test('api.bootstrap rethrows HTTP 500 instead of switching to device fallback mode', async () => {
+  const diskBacking = new Map<string, string>();
+  setLocalBackendStorage(createPersistentMockStorage(diskBacking));
+
+  const originalWindow = (globalThis as Record<string, unknown>).window;
+  const originalFetch = globalThis.fetch;
+
+  (globalThis as Record<string, unknown>).window = {
+    location: { protocol: 'http:' },
+    localStorage: createPersistentMockStorage(diskBacking),
+    __SAKURAGYM_CONFIG__: {
+      apiBaseUrl: 'https://api.sakuragym.test',
+    },
+  };
+
+  let mode: 'ok' | 'fail500' = 'ok';
+  globalThis.fetch = (async () => {
+    if (mode === 'ok') {
+      return new Response(
+        JSON.stringify({
+          authUser: { id: 'u1', email: null, isGuest: true, displayName: 'Tester', createdAt: '2026-12-11T00:00:00.000Z' },
+          userState: {},
+          exercises: [],
+          sessions: [],
+          notifications: [],
+          chatMessages: [],
+          aiConfigured: false,
+          aiMode: 'local-coach',
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    return new Response(JSON.stringify({ error: 'Database unavailable' }), {
+      status: 500,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    await api.bootstrap('2026-12-11');
+    assert.equal(getStorageMode(), 'server');
+
+    mode = 'fail500';
+    await assert.rejects(() => api.bootstrap('2026-12-11'), /Database unavailable/);
+    assert.equal(getStorageMode(), 'server');
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = originalWindow;
+    }
+    setLocalBackendStorage(null);
+  }
+});

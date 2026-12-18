@@ -166,13 +166,12 @@ export const api = {
       }
       return data;
     } catch (err) {
-      // Transparently fall back to persistent on-device storage when offline or running in static bundle
-      if (err instanceof ApiHttpError && (err.status === 0 || err.status >= 500 || err.status === 404)) {
+      // Transparently fall back to persistent on-device storage only when offline or running in static bundle without API routes
+      if (err instanceof ApiHttpError && (err.status === 0 || err.status === 404)) {
         activeStorageMode = 'device';
         return localBackend.bootstrap(dateKey);
       }
-      activeStorageMode = 'device';
-      return localBackend.bootstrap(dateKey);
+      throw err;
     }
   },
 
