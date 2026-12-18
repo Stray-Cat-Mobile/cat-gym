@@ -160,7 +160,7 @@ function buildExpressApp(store: AppStore): Express {
     const apiPath = (req.path.replace(/\/+$/, '') || '/').toLowerCase();
     if (req.method === 'POST' && (apiPath === '/auth/login' || apiPath === '/auth/register')) {
       if (!authLimiter(req, res)) return;
-    } else if (req.method === 'GET' && apiPath === '/bootstrap') {
+    } else if ((req.method === 'GET' || req.method === 'HEAD') && apiPath === '/bootstrap') {
       if (!bootstrapLimiter(req, res)) return;
     } else if (req.method === 'POST' && apiPath === '/mochi-chat') {
       if (!chatLimiter(req, res)) return;

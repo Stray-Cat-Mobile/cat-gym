@@ -1278,6 +1278,12 @@ describe('Environment configuration, async fallback, and CORS', () => {
         },
       });
       assert.equal(blockedFakeTokenBootstrap.status, 429);
+
+      const blockedHeadBootstrap = await fetch(`${srv.baseUrl}/api/bootstrap`, {
+        method: 'HEAD',
+        headers: { 'X-Forwarded-For': '198.51.100.3' },
+      });
+      assert.equal(blockedHeadBootstrap.status, 429);
     } finally {
       await srv.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });
