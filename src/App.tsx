@@ -29,6 +29,7 @@ import type {
 import {
   computeStreakDays,
   getInitialUserState,
+  setIdPresence,
   toggleIdInList,
 } from './utils/workoutLogic';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -351,11 +352,7 @@ function SakuraGymApp() {
         .catch((err) => {
           setUserState((prev) => ({
             ...prev,
-            completedTodayIds: wasDone
-              ? prev.completedTodayIds.includes(exerciseId)
-                ? prev.completedTodayIds
-                : [...prev.completedTodayIds, exerciseId].slice(0, 20)
-              : prev.completedTodayIds.filter((id) => id !== exerciseId),
+            completedTodayIds: setIdPresence(prev.completedTodayIds, exerciseId, wasDone, 20),
           }));
           showToast(err instanceof Error ? err.message : 'Không thể cập nhật bài tập hôm nay.');
         });
@@ -385,11 +382,7 @@ function SakuraGymApp() {
         .catch((err) => {
           setUserState((prev) => ({
             ...prev,
-            favoriteExerciseIds: wasFav
-              ? prev.favoriteExerciseIds.includes(exerciseId)
-                ? prev.favoriteExerciseIds
-                : [...prev.favoriteExerciseIds, exerciseId].slice(0, 30)
-              : prev.favoriteExerciseIds.filter((id) => id !== exerciseId),
+            favoriteExerciseIds: setIdPresence(prev.favoriteExerciseIds, exerciseId, wasFav, 30),
           }));
           showToast(err instanceof Error ? err.message : 'Không thể cập nhật mục yêu thích.');
         });

@@ -5,7 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after, describe } from 'node:test';
 import type { Db } from 'mongodb';
-import { createApp, createAppAsync, type SakuraAppInstance } from '../server.ts';
+import {
+  createApp,
+  createAppAsync,
+  createRateLimiter,
+  type SakuraAppInstance,
+} from '../server.ts';
 import { EXERCISES } from '../src/data/sakuraData.ts';
 import { BUILTIN_EXERCISES } from './db.ts';
 import {
@@ -1191,5 +1196,127 @@ describe('Environment configuration, async fallback, and CORS', () => {
       await store.close();
       assert.equal(closed, true);
     }
+  });
+
+  test('rate limiter returns 429 with Retry-After after 20 login attempts from one IP', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sakuragym-ratelimit-test-'));
+    const srv = await startTestServer(path.join(tmpDir, 'ratelimit.db'));
+    try {
+      for (let i = 0; i < 20; i += 1) {
+        const res = await apiFetch(srv.baseUrl, '/api/auth/login', {
+          method: 'POST',
+          body: { email: 'nobody@example.com', password: 'wrongpassword' },
+        });
+        assert.equal(res.status, 401);
+      }
+
+      const blocked = await fetch(`${srv.baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'nobody@example.com', password: 'wrongpassword' }),
+      });
+      assert.equal(blocked.status, 429);
+      assert.ok(Number(blocked.headers.get('retry-after')) >= 1);
+      const body = (await blocked.json()) as { error: string };
+      assert.match(body.error, /nhanh/);
+    } finally {
+      await srv.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('rate limiter enforces limits across trailing slashes, fake tokens, and isolated X-Forwarded-For IPs', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sakuragym-ratelimit-proxy-'));
+    const srv = await startTestServer(path.join(tmpDir, 'ratelimit-proxy.db'));
+    try {
+      for (let i = 0; i < 20; i += 1) {
+        const res = await fetch(`${srv.baseUrl}/api/auth/login/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Forwarded-For': '198.51.100.1',
+          },
+          body: JSON.stringify({ email: 'nobody@example.com', password: 'wrongpassword' }),
+        });
+        assert.equal(res.status, 401);
+      }
+
+      const blockedTrailingSlash = await fetch(`${srv.baseUrl}/api/auth/login/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': '198.51.100.1',
+        },
+        body: JSON.stringify({ email: 'nobody@example.com', password: 'wrongpassword' }),
+      });
+      assert.equal(blockedTrailingSlash.status, 429);
+
+      const differentProxiedIp = await fetch(`${srv.baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': '198.51.100.2',
+        },
+        body: JSON.stringify({ email: 'nobody@example.com', password: 'wrongpassword' }),
+      });
+      assert.equal(differentProxiedIp.status, 401);
+
+      for (let i = 0; i < 60; i += 1) {
+        const res = await fetch(`${srv.baseUrl}/api/bootstrap`, {
+          headers: {
+            Authorization: `Bearer fake-token-${i}`,
+            'X-Forwarded-For': '198.51.100.3',
+          },
+        });
+        assert.equal(res.status, 200);
+      }
+
+      const blockedFakeTokenBootstrap = await fetch(`${srv.baseUrl}/api/bootstrap/`, {
+        headers: {
+          Authorization: 'Bearer fake-token-overflow',
+          'X-Forwarded-For': '198.51.100.3',
+        },
+      });
+      assert.equal(blockedFakeTokenBootstrap.status, 429);
+
+      const blockedHeadBootstrap = await fetch(`${srv.baseUrl}/api/bootstrap`, {
+        method: 'HEAD',
+        headers: { 'X-Forwarded-For': '198.51.100.3' },
+      });
+      assert.equal(blockedHeadBootstrap.status, 429);
+    } finally {
+      await srv.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('createRateLimiter caps bucket count by evicting the oldest IP entry', () => {
+    const limiter = createRateLimiter(60_000, 1, 2);
+    const makeRes = () => {
+      let statusCode = 200;
+      const res = {
+        setHeader() {},
+        status(code: number) {
+          statusCode = code;
+          return res;
+        },
+        json() {
+          return res;
+        },
+      };
+      return { res: res as never, getStatus: () => statusCode };
+    };
+    const makeReq = (ip: string) => ({ ip, socket: { remoteAddress: ip } }) as never;
+
+    assert.equal(limiter(makeReq('10.0.0.1'), makeRes().res), true);
+    const blockedFirst = makeRes();
+    assert.equal(limiter(makeReq('10.0.0.1'), blockedFirst.res), false);
+    assert.equal(blockedFirst.getStatus(), 429);
+
+    assert.equal(limiter(makeReq('10.0.0.2'), makeRes().res), true);
+    assert.equal(limiter(makeReq('10.0.0.3'), makeRes().res), true);
+
+    assert.equal(limiter(makeReq('10.0.0.2'), makeRes().res), false);
+    assert.equal(limiter(makeReq('10.0.0.1'), makeRes().res), true);
   });
 });

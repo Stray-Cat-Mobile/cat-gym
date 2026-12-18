@@ -72,8 +72,63 @@ export function isAllowedCorsOrigin(origin: string): boolean {
   return getConfiguredAppOrigins().has(normalized);
 }
 
+function getTrustProxySetting(): boolean | number | string {
+  const raw = process.env.TRUST_PROXY?.trim();
+  if (!raw) return 'loopback';
+  const lower = raw.toLowerCase();
+  if (lower === 'false') return false;
+  if (lower === 'true') return true;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  return raw;
+}
+
+// shortcut: in-memory per-IP buckets for single-process Node server; move to Redis/Mongo when scaling horizontally
+export function createRateLimiter(windowMs: number, maxRequests: number, maxBuckets = 10_000) {
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+  let lastSweepAt = 0;
+  return (req: Request, res: Response): boolean => {
+    const now = Date.now();
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const existing = buckets.get(ip);
+    if (existing && existing.resetAt > now) {
+      if (existing.count >= maxRequests) {
+        res.setHeader(
+          'Retry-After',
+          String(Math.max(1, Math.ceil((existing.resetAt - now) / 1000)))
+        );
+        res.status(429).json({ error: 'Bạn thao tác hơi nhanh, vui lòng thử lại sau ít phút.' });
+        return false;
+      }
+      existing.count += 1;
+      return true;
+    }
+
+    if (!existing && buckets.size >= maxBuckets) {
+      if (now - lastSweepAt >= 60_000) {
+        lastSweepAt = now;
+        for (const [k, entry] of buckets) {
+          if (entry.resetAt <= now) buckets.delete(k);
+        }
+      }
+      while (buckets.size >= maxBuckets) {
+        const oldest = buckets.keys().next().value;
+        if (oldest === undefined) break;
+        buckets.delete(oldest);
+      }
+    }
+
+    buckets.delete(ip);
+    buckets.set(ip, { count: 1, resetAt: now + windowMs });
+    return true;
+  };
+}
+
 function buildExpressApp(store: AppStore): Express {
   const app = express();
+  app.set('trust proxy', getTrustProxySetting());
+  const authLimiter = createRateLimiter(15 * 60_000, 20);
+  const bootstrapLimiter = createRateLimiter(15 * 60_000, 60);
+  const chatLimiter = createRateLimiter(15 * 60_000, 30);
 
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     const origin = req.headers.origin;
@@ -97,6 +152,18 @@ function buildExpressApp(store: AppStore): Express {
     if (req.method === 'OPTIONS') {
       res.status(204).end();
       return;
+    }
+    next();
+  });
+
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    const apiPath = (req.path.replace(/\/+$/, '') || '/').toLowerCase();
+    if (req.method === 'POST' && (apiPath === '/auth/login' || apiPath === '/auth/register')) {
+      if (!authLimiter(req, res)) return;
+    } else if ((req.method === 'GET' || req.method === 'HEAD') && apiPath === '/bootstrap') {
+      if (!bootstrapLimiter(req, res)) return;
+    } else if (req.method === 'POST' && apiPath === '/mochi-chat') {
+      if (!chatLimiter(req, res)) return;
     }
     next();
   });

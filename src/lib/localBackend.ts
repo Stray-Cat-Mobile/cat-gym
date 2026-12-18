@@ -27,7 +27,11 @@ import {
   validateGeminiKeyCandidate,
   validateGeminiModelCandidate,
 } from '../utils/mochiShared';
-import { computeStreakDays, CUSTOM_EXERCISE_LIMITS } from '../utils/workoutLogic';
+import {
+  computeStreakDays,
+  CUSTOM_EXERCISE_LIMITS,
+  formatRelativeTimeVi,
+} from '../utils/workoutLogic';
 
 export const LOCAL_DB_STORAGE_KEY = 'sakuragym_local_db_v1';
 export const SESSION_TOKEN_STORAGE_KEY = 'sakuragym_session_token_v1';
@@ -334,20 +338,6 @@ function loadDb(): LocalDbState {
 
 function saveDb(db: LocalDbState): void {
   getStorage().setItem(LOCAL_DB_STORAGE_KEY, JSON.stringify(db));
-}
-
-function formatRelativeTimeVi(isoDate: string): string {
-  const ts = Date.parse(isoDate);
-  if (Number.isNaN(ts)) return 'Vừa xong';
-  const diffMs = Math.max(0, Date.now() - ts);
-  const diffMins = Math.floor(diffMs / 60000);
-  if (diffMins < 1) return 'Vừa xong';
-  if (diffMins < 60) return `${diffMins} phút trước`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours} giờ trước`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays === 1) return 'Hôm qua';
-  return `${diffDays} ngày trước`;
 }
 
 function toAuthUser(user: LocalUserRecord): AuthUserSummary {

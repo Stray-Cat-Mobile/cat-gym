@@ -3,6 +3,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { EXERCISES } from '../src/data/sakuraData.ts';
 import type { Exercise } from '../src/types/api.ts';
+import { computeStreakDays, formatRelativeTimeVi } from '../src/utils/workoutLogic.ts';
 
 export type MuscleGroup = 'lower' | 'upper' | 'core' | 'stretch';
 export type GoalOption = 'Giữ dáng nhẹ nhàng' | 'Tăng sức bền' | 'Thư giãn cơ thể';
@@ -182,61 +183,7 @@ export function normalizeDateKey(input: unknown, fallback: Date = new Date()): s
   return formatLocalDateKey(fallback);
 }
 
-function parseDateKeyToEpochDay(dateKey: string): number {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
-}
-
-export function computeStreakDays(
-  completedDates: string[],
-  referenceDateKey: string = formatLocalDateKey()
-): number {
-  if (completedDates.length === 0) return 0;
-  const refDay = parseDateKeyToEpochDay(referenceDateKey);
-  const daySet = new Set(
-    completedDates
-      .filter((d) => DATE_KEY_REGEX.test(d))
-      .map(parseDateKeyToEpochDay)
-      .filter((day) => day <= refDay)
-  );
-
-  let cursor: number;
-  if (daySet.has(refDay)) {
-    cursor = refDay;
-  } else if (daySet.has(refDay - 1)) {
-    cursor = refDay - 1;
-  } else {
-    return 0;
-  }
-
-  let streak = 0;
-  while (daySet.has(cursor)) {
-    streak += 1;
-    cursor -= 1;
-  }
-  return streak;
-}
-
-export function formatRelativeTimeVi(isoTimestamp: string, now: Date = new Date()): string {
-  const createdMs = Date.parse(isoTimestamp);
-  if (Number.isNaN(createdMs)) {
-    return 'Vừa xong';
-  }
-  const diffMs = Math.max(0, now.getTime() - createdMs);
-  const diffMinutes = Math.floor(diffMs / 60_000);
-  if (diffMinutes < 1) return 'Vừa xong';
-  if (diffMinutes < 60) return `${diffMinutes} phút trước`;
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours} giờ trước`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays === 1) return 'Hôm qua';
-  if (diffDays < 7) return `${diffDays} ngày trước`;
-  const d = new Date(createdMs);
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  return `${dd}/${mm}/${yyyy}`;
-}
+export { computeStreakDays, formatRelativeTimeVi };
 
 export function openDatabase(dbPath?: string): DatabaseSync {
   const resolvedPath =
