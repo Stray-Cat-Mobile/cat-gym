@@ -4,6 +4,7 @@ import {
   SAKURA_IMAGES,
 } from '../data/sakuraData';
 import type {
+  AiMode,
   AppNotification,
   AuthResponse,
   AuthUserSummary,
@@ -114,6 +115,157 @@ const GROUP_LABEL_MAP: Record<Exclude<MuscleGroupKey, 'all'>, string> = {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+const GEMINI_PLACEHOLDER_KEYS = new Set([
+  'my_gemini_api_key',
+  'your_gemini_api_key',
+  'your_api_key',
+  'gemini_api_key',
+  'placeholder',
+  'changeme',
+  'test',
+  'none',
+]);
+
+const GEMINI_PLACEHOLDER_URL_TOKENS = [
+  'my_gemini',
+  'your_gemini',
+  'my_api',
+  'your_api',
+  'placeholder',
+  'changeme',
+  'example.com',
+  'example.org',
+  '...',
+];
+
+interface SakuraGymRuntimeConfig {
+  apiBaseUrl?: unknown;
+  geminiApiKey?: unknown;
+  geminiBaseUrl?: unknown;
+  geminiModel?: unknown;
+}
+
+function readImportMetaEnv(): Record<string, string | undefined> | undefined {
+  try {
+    const meta = import.meta as unknown as { env?: Record<string, string | undefined> };
+    return meta?.env;
+  } catch {
+    return undefined;
+  }
+}
+
+function readRuntimeConfig(): SakuraGymRuntimeConfig | undefined {
+  try {
+    if (typeof window !== 'undefined') {
+      const win = window as unknown as {
+        __SAKURAGYM_CONFIG__?: SakuraGymRuntimeConfig;
+      };
+      return win.__SAKURAGYM_CONFIG__;
+    }
+  } catch {
+    // Ignore global config access errors
+  }
+  return undefined;
+}
+
+function validateGeminiKeyCandidate(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length < 16) return null;
+  const lower = trimmed.toLowerCase();
+  if (
+    GEMINI_PLACEHOLDER_KEYS.has(lower) ||
+    lower.startsWith('my_') ||
+    lower.startsWith('your_') ||
+    lower.startsWith('<') ||
+    lower.includes('<') ||
+    lower.includes('>') ||
+    lower.includes('placeholder')
+  ) {
+    return null;
+  }
+  return trimmed;
+}
+
+function validateGeminiBaseUrlCandidate(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('<') || lower.includes('>')) {
+    return null;
+  }
+  for (const token of GEMINI_PLACEHOLDER_URL_TOKENS) {
+    if (lower.includes(token)) {
+      return null;
+    }
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    if (!parsed.hostname) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return trimmed.replace(/\/+$/, '');
+}
+
+export function getStandaloneGeminiKey(): string | null {
+  const env = readImportMetaEnv();
+  const runtime = readRuntimeConfig();
+  return (
+    validateGeminiKeyCandidate(runtime?.geminiApiKey) ||
+    validateGeminiKeyCandidate(env?.VITE_GEMINI_API_KEY)
+  );
+}
+
+export function getStandaloneGeminiBaseUrl(): string | null {
+  const env = readImportMetaEnv();
+  const runtime = readRuntimeConfig();
+  const candidates = [
+    runtime?.geminiBaseUrl,
+    env?.VITE_GEMINI_BASE_URL,
+    env?.VITE_GEMINI_API_URL,
+  ];
+  for (const candidate of candidates) {
+    const valid = validateGeminiBaseUrlCandidate(candidate);
+    if (valid) return valid;
+  }
+  return null;
+}
+
+function getStandaloneGeminiModel(): string {
+  const env = readImportMetaEnv();
+  const runtime = readRuntimeConfig();
+  const candidates = [runtime?.geminiModel, env?.VITE_GEMINI_MODEL];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string') {
+      const trimmed = candidate.trim();
+      if (
+        trimmed &&
+        !trimmed.includes('<') &&
+        !trimmed.includes('>') &&
+        !trimmed.toLowerCase().includes('placeholder')
+      ) {
+        return trimmed;
+      }
+    }
+  }
+  return 'gemini-2.5-flash';
+}
+
+export function isStandaloneGeminiConfigured(): boolean {
+  return getStandaloneGeminiKey() !== null || getStandaloneGeminiBaseUrl() !== null;
+}
 
 const memoryStorageMap = new Map<string, string>();
 const fallbackMemoryStorage: StorageLike = {
@@ -596,11 +748,131 @@ function buildLocalMochiReply(
   ].join('\n');
 }
 
+function formatRecentSessionSummary(sessions: WorkoutSession[]): string {
+  if (sessions.length === 0) {
+    return 'Chưa có buổi tập nào được ghi lại.';
+  }
+  return sessions
+    .map(
+      (s) =>
+        `${s.dateKey}: "${s.workoutTitle}" (${s.durationMinutes} phút, ${s.completedExercises}/${s.totalExercises} bài, cảm nhận: ${s.mood})`
+    )
+    .join('; ');
+}
+
+interface GeminiGenerateContentResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{
+        text?: unknown;
+      }>;
+    };
+  }>;
+}
+
+async function requestStandaloneGeminiReply(
+  userMessageText: string,
+  userState: SakuraUserState,
+  exercises: Exercise[],
+  recentSessions: WorkoutSession[],
+  historyMessages: ChatMessage[]
+): Promise<string | null> {
+  if (!isStandaloneGeminiConfigured()) {
+    return null;
+  }
+
+  const baseUrl =
+    getStandaloneGeminiBaseUrl() || 'https://generativelanguage.googleapis.com';
+  const apiKey = getStandaloneGeminiKey();
+  const model = getStandaloneGeminiModel();
+  const url = `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent${
+    apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''
+  }`;
+
+  const exerciseNames = exercises.map((e) => `${e.name} (${e.groupLabel})`).join(', ');
+  const systemInstructionText = [
+    'Bạn là mèo Mochi, huấn luyện viên gym ấm áp, dễ thương, kiên nhẫn của ứng dụng SakuraGym dành cho người mới bắt đầu.',
+    `Hồ sơ người dùng: tên "${userState.displayName}", mục tiêu "${userState.goal}", lịch ${userState.weeklyFrequency} buổi/tuần, thời lượng ${userState.sessionMinutes} phút/buổi, chuỗi ${userState.streakDays} ngày, tổng ${userState.totalSessions} buổi (${userState.totalMinutes} phút), cảm nhận gần nhất "${userState.lastWorkoutMood}".`,
+    `Buổi tập gần đây: ${formatRecentSessionSummary(recentSessions)}.`,
+    `Thư viện bài tập hiện có của người dùng: ${exerciseNames}.`,
+    'Hãy trả lời bằng tiếng Việt tự nhiên, gần gũi, khích lệ nhẹ nhàng và rõ ràng.',
+    'Ưu tiên câu trả lời ngắn gọn (khoảng 2–4 câu hoặc gạch đầu dòng ngắn dễ đọc trên điện thoại), luôn chú trọng an toàn khớp cho người mới.',
+  ].join(' ');
+
+  const history = historyMessages
+    .filter((m) => !m.isError && m.text.trim().length > 0)
+    .slice(-8);
+
+  const contents = [
+    ...history.map((item) => ({
+      role: item.role === 'user' ? 'user' : 'model',
+      parts: [{ text: item.text.trim().slice(0, 1000) }],
+    })),
+    {
+      role: 'user',
+      parts: [{ text: userMessageText }],
+    },
+  ];
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
+  const timeoutId = controller
+    ? setTimeout(() => {
+        controller.abort();
+      }, 20000)
+    : undefined;
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemInstructionText }],
+        },
+        contents,
+      }),
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Gemini HTTP ${response.status}`);
+    }
+
+    const data = (await response.json()) as GeminiGenerateContentResponse;
+    const parts = data?.candidates?.[0]?.content?.parts;
+    const reply = Array.isArray(parts)
+      ? parts
+          .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+          .join('')
+          .trim()
+      : '';
+
+    if (!reply) {
+      throw new Error('Empty Gemini response');
+    }
+
+    return reply;
+  } catch (err) {
+    console.warn(
+      'Gemini fallback to local Mochi coach:',
+      err instanceof Error ? err.message : err
+    );
+    return null;
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
+  }
+}
+
 export const localBackend = {
   async bootstrap(dateKey?: string): Promise<BootstrapResponse> {
     const todayDateKey = dateKey && DATE_REGEX.test(dateKey) ? dateKey : getTodayDateKey();
     const db = loadDb();
     const { user, sessionToken } = resolveOrCreateUser(db);
+    const geminiConfigured = isStandaloneGeminiConfigured();
 
     return {
       sessionToken,
@@ -610,8 +882,8 @@ export const localBackend = {
       sessions: listSessionsForUser(db, user.id),
       notifications: listNotificationsForUser(db, user.id),
       chatMessages: listChatMessagesForUser(db, user.id),
-      aiMode: 'local-coach',
-      aiConfigured: true,
+      aiMode: geminiConfigured ? 'gemini' : 'local-coach',
+      aiConfigured: geminiConfigured,
       todayDateKey,
     };
   },
@@ -1208,7 +1480,7 @@ export const localBackend = {
     userMessage: ChatMessage;
     mochiMessage: ChatMessage;
     reply: string;
-    aiMode: 'local-coach';
+    aiMode: AiMode;
   }> {
     const cleanText = message.trim();
     if (!cleanText || cleanText.length > 1000) {
@@ -1221,6 +1493,7 @@ export const localBackend = {
     const userState = buildUserState(db, user, todayDateKey);
     const exercises = listExercisesForUser(db, user.id);
     const recentSessions = listSessionsForUser(db, user.id).slice(0, 5);
+    const historyMessages = listChatMessagesForUser(db, user.id);
 
     const userCreatedAt = new Date().toISOString();
     const userRecord: LocalChatRecord = {
@@ -1233,8 +1506,20 @@ export const localBackend = {
     };
     db.chatMessages.push(userRecord);
 
-    const reply = buildLocalMochiReply(cleanText, userState, exercises, recentSessions);
-    const mochiCreatedAt = new Date(Date.now() + 1).toISOString();
+    const geminiReply = await requestStandaloneGeminiReply(
+      cleanText,
+      userState,
+      exercises,
+      recentSessions,
+      historyMessages
+    );
+    const aiMode: AiMode = geminiReply ? 'gemini' : 'local-coach';
+    const reply =
+      geminiReply ?? buildLocalMochiReply(cleanText, userState, exercises, recentSessions);
+
+    const mochiCreatedAt = new Date(
+      Math.max(Date.now(), Date.parse(userCreatedAt) + 1)
+    ).toISOString();
     const mochiRecord: LocalChatRecord = {
       id: createId('msg'),
       userId: user.id,
@@ -1252,7 +1537,7 @@ export const localBackend = {
       userMessage,
       mochiMessage,
       reply,
-      aiMode: 'local-coach',
+      aiMode,
     };
   },
 

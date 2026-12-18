@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  getStandaloneGeminiBaseUrl,
+  getStandaloneGeminiKey,
+  isStandaloneGeminiConfigured,
   localBackend,
   setLocalBackendStorage,
   type StorageLike,
@@ -34,7 +37,7 @@ test('localBackend full workflow & persistence across simulated iOS app restarts
     assert.equal(boot1.userState.totalSessions, 0);
     assert.equal(boot1.userState.totalMinutes, 0);
     assert.equal(boot1.aiMode, 'local-coach');
-    assert.equal(boot1.aiConfigured, true);
+    assert.equal(boot1.aiConfigured, false);
     assert.ok(boot1.notifications.length >= 1);
     assert.ok(boot1.chatMessages.length >= 1);
 
@@ -174,6 +177,202 @@ test('api automatically uses localBackend inside sakuragym:// iOS runtime withou
     assert.equal(chat.aiMode, 'local-coach');
     assert.ok(chat.reply.includes('Squat'));
   } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = originalWindow;
+    }
+    setLocalBackendStorage(null);
+  }
+});
+
+test('isStandaloneGeminiConfigured rejects placeholders and accepts valid geminiApiKey or geminiBaseUrl', () => {
+  const originalWindow = (globalThis as Record<string, unknown>).window;
+
+  try {
+    delete (globalThis as Record<string, unknown>).window;
+    assert.equal(isStandaloneGeminiConfigured(), false);
+    assert.equal(getStandaloneGeminiKey(), null);
+    assert.equal(getStandaloneGeminiBaseUrl(), null);
+
+    const invalidConfigs = [
+      { geminiApiKey: 'MY_GEMINI_API_KEY' },
+      { geminiApiKey: '<YOUR_GEMINI_API_KEY>' },
+      { geminiApiKey: 'my_placeholder_key_12345' },
+      { geminiApiKey: 'short-key' },
+      { geminiBaseUrl: 'ftp://proxy.sakuragym.app' },
+      { geminiBaseUrl: 'https://example.com/gemini' },
+      { geminiBaseUrl: 'https://placeholder.sakuragym.app' },
+      { geminiBaseUrl: 'https://<my-proxy>/v1' },
+      { geminiBaseUrl: 'not-a-valid-url' },
+    ];
+
+    for (const cfg of invalidConfigs) {
+      (globalThis as Record<string, unknown>).window = {
+        __SAKURAGYM_CONFIG__: cfg,
+      };
+      assert.equal(isStandaloneGeminiConfigured(), false);
+      assert.equal(getStandaloneGeminiKey(), null);
+      assert.equal(getStandaloneGeminiBaseUrl(), null);
+    }
+
+    (globalThis as Record<string, unknown>).window = {
+      __SAKURAGYM_CONFIG__: {
+        geminiApiKey: 'AIzaSyD-TestValidGeminiKey123456',
+      },
+    };
+    assert.equal(isStandaloneGeminiConfigured(), true);
+    assert.equal(getStandaloneGeminiKey(), 'AIzaSyD-TestValidGeminiKey123456');
+    assert.equal(getStandaloneGeminiBaseUrl(), null);
+
+    (globalThis as Record<string, unknown>).window = {
+      __SAKURAGYM_CONFIG__: {
+        geminiBaseUrl: 'https://gemini-proxy.sakuragym.app/',
+      },
+    };
+    assert.equal(isStandaloneGeminiConfigured(), true);
+    assert.equal(getStandaloneGeminiKey(), null);
+    assert.equal(getStandaloneGeminiBaseUrl(), 'https://gemini-proxy.sakuragym.app');
+  } finally {
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = originalWindow;
+    }
+  }
+});
+
+test('localBackend.bootstrap and sendChatMessage call Gemini REST API when configured', async () => {
+  const diskBacking = new Map<string, string>();
+  const mockStorage = createPersistentMockStorage(diskBacking);
+  setLocalBackendStorage(mockStorage);
+
+  const originalWindow = (globalThis as Record<string, unknown>).window;
+  const originalFetch = globalThis.fetch;
+
+  const fetchCalls: Array<{ url: string; init?: RequestInit }> = [];
+  (globalThis as Record<string, unknown>).window = {
+    location: { protocol: 'sakuragym:' },
+    localStorage: mockStorage,
+    __SAKURAGYM_CONFIG__: {
+      geminiApiKey: 'AIzaSyD-TestValidGeminiKey123456',
+      geminiBaseUrl: 'https://gemini-proxy.sakuragym.app/',
+      geminiModel: 'gemini-2.5-flash',
+    },
+  };
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    fetchCalls.push({ url: String(input), init });
+    return new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                { text: 'Meo meo! ' },
+                { text: 'Bạn giữ lưng thẳng và hạ hông chậm rãi khi tập Squat nhé.' },
+              ],
+            },
+          },
+        ],
+      }),
+      {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }
+    );
+  }) as typeof fetch;
+
+  try {
+    const boot = await localBackend.bootstrap('2026-12-11');
+    assert.equal(boot.aiMode, 'gemini');
+    assert.equal(boot.aiConfigured, true);
+
+    const chat = await localBackend.sendChatMessage('Hướng dẫn mình tập Squat an toàn');
+    assert.equal(fetchCalls.length, 1);
+
+    const call = fetchCalls[0];
+    assert.equal(
+      call.url,
+      'https://gemini-proxy.sakuragym.app/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyD-TestValidGeminiKey123456'
+    );
+    assert.equal(call.init?.method, 'POST');
+    assert.equal((call.init?.headers as Record<string, string>)?.['Content-Type'], 'application/json');
+
+    const payload = JSON.parse(String(call.init?.body)) as {
+      systemInstruction: { parts: Array<{ text: string }> };
+      contents: Array<{ role: string; parts: Array<{ text: string }> }>;
+    };
+    assert.ok(payload.systemInstruction.parts[0].text.includes('Mochi'));
+    assert.ok(payload.systemInstruction.parts[0].text.includes('Linh'));
+    assert.ok(payload.contents.length >= 2);
+    assert.equal(payload.contents[0].role, 'model');
+    assert.deepEqual(payload.contents[payload.contents.length - 1], {
+      role: 'user',
+      parts: [{ text: 'Hướng dẫn mình tập Squat an toàn' }],
+    });
+
+    assert.equal(chat.aiMode, 'gemini');
+    assert.equal(chat.reply, 'Meo meo! Bạn giữ lưng thẳng và hạ hông chậm rãi khi tập Squat nhé.');
+    assert.equal(chat.mochiMessage.text, chat.reply);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = originalWindow;
+    }
+    setLocalBackendStorage(null);
+  }
+});
+
+test('localBackend.sendChatMessage falls back to local-coach when Gemini fetch fails or returns non-OK', async () => {
+  const diskBacking = new Map<string, string>();
+  const mockStorage = createPersistentMockStorage(diskBacking);
+  setLocalBackendStorage(mockStorage);
+
+  const originalWindow = (globalThis as Record<string, unknown>).window;
+  const originalFetch = globalThis.fetch;
+  const originalWarn = console.warn;
+
+  let mode: 'non-ok' | 'reject' = 'non-ok';
+  const warnCalls: unknown[][] = [];
+
+  (globalThis as Record<string, unknown>).window = {
+    location: { protocol: 'sakuragym:' },
+    localStorage: mockStorage,
+    __SAKURAGYM_CONFIG__: {
+      geminiApiKey: 'AIzaSyD-TestValidGeminiKey123456',
+    },
+  };
+  console.warn = (...args: unknown[]) => {
+    warnCalls.push(args);
+  };
+  globalThis.fetch = (async () => {
+    if (mode === 'non-ok') {
+      return new Response('Upstream error', { status: 503 });
+    }
+    throw new Error('Network offline');
+  }) as typeof fetch;
+
+  try {
+    const boot = await localBackend.bootstrap('2026-12-11');
+    assert.equal(boot.aiMode, 'gemini');
+    assert.equal(boot.aiConfigured, true);
+
+    mode = 'non-ok';
+    const nonOkRes = await localBackend.sendChatMessage('Sửa tư thế Squat');
+    assert.equal(nonOkRes.aiMode, 'local-coach');
+    assert.ok(nonOkRes.reply.includes('Squat'));
+
+    mode = 'reject';
+    const rejectRes = await localBackend.sendChatMessage('Gợi ý bài tập 10 phút');
+    assert.equal(rejectRes.aiMode, 'local-coach');
+    assert.ok(rejectRes.reply.includes('Mochi'));
+
+    assert.equal(warnCalls.length, 2);
+  } finally {
+    console.warn = originalWarn;
     globalThis.fetch = originalFetch;
     if (originalWindow === undefined) {
       delete (globalThis as Record<string, unknown>).window;
