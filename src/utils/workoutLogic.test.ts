@@ -13,9 +13,11 @@ import {
   calculateTimerDashOffset,
   computeStreakDays,
   filterLibraryExercises,
+  formatRelativeTimeVi,
   formatTimer,
   getInitialUserState,
   recordCompletedWorkout,
+  setIdPresence,
   TIMER_RING_CIRCUMFERENCE,
   toggleIdInList,
 } from './workoutLogic';
@@ -171,4 +173,17 @@ test('mochiShared validators reject placeholders and buildLocalMochiReply format
   });
   assert.match(reply, /Squat/i);
   assert.match(reply, new RegExp(userState.displayName));
+});
+
+test('setIdPresence and formatRelativeTimeVi handle idempotence, caps, and date thresholds', () => {
+  assert.deepEqual(setIdPresence(['a', 'b'], 'a', true, 2), ['a', 'b']);
+  assert.deepEqual(setIdPresence(['a'], 'b', true, 2), ['a', 'b']);
+  assert.deepEqual(setIdPresence(['a', 'b'], 'c', true, 2), ['a', 'b']);
+  assert.deepEqual(setIdPresence(['a', 'b'], 'a', false, 2), ['b']);
+
+  const now = new Date('2026-12-18T10:00:00.000Z');
+  assert.equal(formatRelativeTimeVi('2026-12-18T09:59:30.000Z', now), 'Vừa xong');
+  assert.equal(formatRelativeTimeVi('2026-12-18T09:45:00.000Z', now), '15 phút trước');
+  assert.equal(formatRelativeTimeVi('2026-12-17T10:00:00.000Z', now), 'Hôm qua');
+  assert.equal(formatRelativeTimeVi('2026-12-01T10:00:00.000Z', now), '01/12/2026');
 });

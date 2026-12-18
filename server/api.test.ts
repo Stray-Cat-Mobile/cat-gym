@@ -1192,4 +1192,31 @@ describe('Environment configuration, async fallback, and CORS', () => {
       assert.equal(closed, true);
     }
   });
+
+  test('rate limiter returns 429 with Retry-After after 20 login attempts from one IP', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sakuragym-ratelimit-test-'));
+    const srv = await startTestServer(path.join(tmpDir, 'ratelimit.db'));
+    try {
+      for (let i = 0; i < 20; i += 1) {
+        const res = await apiFetch(srv.baseUrl, '/api/auth/login', {
+          method: 'POST',
+          body: { email: 'nobody@example.com', password: 'wrongpassword' },
+        });
+        assert.equal(res.status, 401);
+      }
+
+      const blocked = await fetch(`${srv.baseUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'nobody@example.com', password: 'wrongpassword' }),
+      });
+      assert.equal(blocked.status, 429);
+      assert.ok(Number(blocked.headers.get('retry-after')) >= 1);
+      const body = (await blocked.json()) as { error: string };
+      assert.match(body.error, /nhanh/);
+    } finally {
+      await srv.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

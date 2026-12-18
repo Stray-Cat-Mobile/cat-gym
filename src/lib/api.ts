@@ -217,13 +217,11 @@ export const api = {
     if (shouldUseLocalBackend()) {
       return localBackend.logout();
     }
-    try {
-      return await request<{ ok: boolean }>('/api/auth/logout', {
-        method: 'POST',
-      });
-    } finally {
-      setStoredSessionToken(null);
-    }
+    const res = await request<{ ok: boolean }>('/api/auth/logout', {
+      method: 'POST',
+    });
+    setStoredSessionToken(null);
+    return res;
   },
 
   async updateProfile(patch: UpdateProfilePayload): Promise<{

@@ -165,6 +165,39 @@ export function toggleIdInList(list: string[], id: string, maxItems: number = 30
   return next.slice(0, maxItems);
 }
 
+export function setIdPresence(
+  list: string[],
+  id: string,
+  present: boolean,
+  maxItems: number = 30
+): string[] {
+  if (present) {
+    return list.includes(id) ? list : [...list, id].slice(0, maxItems);
+  }
+  return list.filter((item) => item !== id);
+}
+
+export function formatRelativeTimeVi(isoTimestamp: string, now: Date = new Date()): string {
+  const createdMs = Date.parse(isoTimestamp);
+  if (Number.isNaN(createdMs)) {
+    return 'Vừa xong';
+  }
+  const diffMs = Math.max(0, now.getTime() - createdMs);
+  const diffMinutes = Math.floor(diffMs / 60_000);
+  if (diffMinutes < 1) return 'Vừa xong';
+  if (diffMinutes < 60) return `${diffMinutes} phút trước`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours} giờ trước`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return 'Hôm qua';
+  if (diffDays < 7) return `${diffDays} ngày trước`;
+  const d = new Date(createdMs);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
 export function recordCompletedWorkout(
   state: SakuraUserState,
   options: {

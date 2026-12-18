@@ -3,7 +3,7 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { HttpError } from './server/auth.ts';
+import { extractSessionToken, HttpError } from './server/auth.ts';
 import { getAiMode } from './server/mochiService.ts';
 import { createMongoStore, getConfiguredMongoUri } from './server/mongoStore.ts';
 import { createApiRouter } from './server/routes.ts';
@@ -72,8 +72,40 @@ export function isAllowedCorsOrigin(origin: string): boolean {
   return getConfiguredAppOrigins().has(normalized);
 }
 
+// shortcut: in-memory per-IP buckets for single-process Node server; move to Redis/Mongo when scaling horizontally
+function createRateLimiter(windowMs: number, maxRequests: number) {
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+  return (req: Request, res: Response): boolean => {
+    const now = Date.now();
+    if (buckets.size > 10_000) {
+      for (const [k, entry] of buckets) {
+        if (entry.resetAt <= now) buckets.delete(k);
+      }
+    }
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const existing = buckets.get(ip);
+    if (!existing || existing.resetAt <= now) {
+      buckets.set(ip, { count: 1, resetAt: now + windowMs });
+      return true;
+    }
+    if (existing.count >= maxRequests) {
+      res.setHeader(
+        'Retry-After',
+        String(Math.max(1, Math.ceil((existing.resetAt - now) / 1000)))
+      );
+      res.status(429).json({ error: 'Bạn thao tác hơi nhanh, vui lòng thử lại sau ít phút.' });
+      return false;
+    }
+    existing.count += 1;
+    return true;
+  };
+}
+
 function buildExpressApp(store: AppStore): Express {
   const app = express();
+  const authLimiter = createRateLimiter(15 * 60_000, 20);
+  const bootstrapGuestLimiter = createRateLimiter(15 * 60_000, 30);
+  const chatLimiter = createRateLimiter(15 * 60_000, 30);
 
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     const origin = req.headers.origin;
@@ -97,6 +129,17 @@ function buildExpressApp(store: AppStore): Express {
     if (req.method === 'OPTIONS') {
       res.status(204).end();
       return;
+    }
+    next();
+  });
+
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    if (req.method === 'POST' && (req.path === '/auth/login' || req.path === '/auth/register')) {
+      if (!authLimiter(req, res)) return;
+    } else if (req.method === 'GET' && req.path === '/bootstrap' && !extractSessionToken(req)) {
+      if (!bootstrapGuestLimiter(req, res)) return;
+    } else if (req.method === 'POST' && req.path === '/mochi-chat') {
+      if (!chatLimiter(req, res)) return;
     }
     next();
   });

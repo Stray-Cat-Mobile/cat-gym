@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   getStandaloneGeminiBaseUrl,
   getStandaloneGeminiKey,
+  getStoredSessionToken,
   isStandaloneGeminiConfigured,
   localBackend,
   setLocalBackendStorage,
+  setStoredSessionToken,
   type StorageLike,
 } from './localBackend';
 import { api, getStorageMode } from './api';
@@ -570,6 +572,76 @@ test('api.bootstrap with allowDeviceFallback: false preserves server mode when o
     );
     assert.equal(getStorageMode(), 'server');
   } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = originalWindow;
+    }
+    setLocalBackendStorage(null);
+  }
+});
+
+test('api.logout preserves local sessionToken on server failure and clears it on success', async () => {
+  const diskBacking = new Map<string, string>();
+  const mockStorage = createPersistentMockStorage(diskBacking);
+  setLocalBackendStorage(mockStorage);
+
+  const originalWindow = (globalThis as Record<string, unknown>).window;
+  const originalFetch = globalThis.fetch;
+
+  (globalThis as Record<string, unknown>).window = {
+    location: { protocol: 'http:' },
+    localStorage: mockStorage,
+    __SAKURAGYM_CONFIG__: {
+      apiBaseUrl: 'https://api.sakuragym.test',
+    },
+  };
+
+  let shouldFail = false;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    if (url.includes('/api/bootstrap')) {
+      return new Response(
+        JSON.stringify({
+          sessionToken: 'tok_keep_123',
+          authUser: { id: 'u1', email: 'u1@example.com', isGuest: false, displayName: 'Lan', createdAt: '2026-12-11T00:00:00.000Z' },
+          userState: {},
+          exercises: [],
+          sessions: [],
+          notifications: [],
+          chatMessages: [],
+          aiConfigured: false,
+          aiMode: 'local-coach',
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    if (shouldFail) {
+      return new Response(JSON.stringify({ error: 'Server error' }), {
+        status: 500,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    await api.bootstrap('2026-12-11');
+    assert.equal(getStoredSessionToken(), 'tok_keep_123');
+
+    shouldFail = true;
+    await assert.rejects(() => api.logout(), /Server error/);
+    assert.equal(getStoredSessionToken(), 'tok_keep_123');
+
+    shouldFail = false;
+    await api.logout();
+    assert.equal(getStoredSessionToken(), null);
+  } finally {
+    setStoredSessionToken(null);
     globalThis.fetch = originalFetch;
     if (originalWindow === undefined) {
       delete (globalThis as Record<string, unknown>).window;
